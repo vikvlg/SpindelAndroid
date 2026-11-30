@@ -1,0 +1,51 @@
+package ru.vik.spindel.core.database.fake
+
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import ru.vik.spindel.core.database.api.DeviceLocalDataSource
+import ru.vik.spindel.core.devices.api.Device
+
+class DeviceLocalDataSourceFake : DeviceLocalDataSource {
+    private var deviceKey: Long = 0
+    private val deviceList: List<Device> = listOf(
+        Device(++deviceKey, "Первый"),
+    )
+    private val devicesState = MutableStateFlow<List<Device>>(deviceList)
+    private val mutex = Mutex()
+
+    override fun observeDevices(): Flow<List<Device>> =
+        devicesState
+            .asStateFlow()
+            .onStart {
+                simulateDbDelay()
+            }
+
+    override suspend fun addDevice(device: Device) {
+        mutex.withLock {
+            if (-1 == devicesState.value.indexOfFirst { it.name == device.name })
+                devicesState.update { it + device }
+        }
+    }
+
+    override suspend fun addDevices(list: List<Device>) {
+        mutex.withLock {
+            val currentList = devicesState.value
+            val updatedList = list
+                // Простенький фильтр дублей по имени
+                .filter { device ->
+                    -1 == currentList.indexOfFirst { it.name == device.name }
+                }.map { device ->
+                    device.copy(id = ++deviceKey)
+                }
+
+            devicesState.update { currentList ->
+                currentList + updatedList
+            }
+        }
+    }
+}
