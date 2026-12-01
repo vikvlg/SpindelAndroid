@@ -27,7 +27,7 @@ interface CoreDatabaseConfig {
 @TypeConverters(Converters::class)
 internal abstract class CoreDatabase : RoomDatabase() {
     companion object {
-        const val DATABASE_VERSION = 3
+        const val DATABASE_VERSION = 4
     }
 
     abstract fun getBrewDao(): BrewDao
@@ -43,11 +43,12 @@ internal fun createCoreDatabase(
         context.applicationContext,
         CoreDatabase::class.java,
         config.dbName
-    ).apply {
-        if (config.isDebug) {
-            fallbackToDestructiveMigration(dropAllTables = true)
+    )
+        .apply {
+            if (config.isDebug) {
+                fallbackToDestructiveMigration(dropAllTables = true)
+            }
         }
-    }
-    .addMigrations(*ALL_MIGRATIONS)
-    .build()
+        .addMigrations(*ALL_MIGRATIONS)
+        .build()
 }

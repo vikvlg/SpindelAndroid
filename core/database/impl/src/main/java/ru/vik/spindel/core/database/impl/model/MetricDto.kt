@@ -13,7 +13,7 @@ import java.time.LocalDateTime
     indices = [Index(value = ["brew_id"])]
 )
 data class MetricDto(
-    @PrimaryKey(autoGenerate = true)
+    @PrimaryKey
     val id: Long,
     val date: LocalDateTime,
     @ColumnInfo(name = "brew_id")
