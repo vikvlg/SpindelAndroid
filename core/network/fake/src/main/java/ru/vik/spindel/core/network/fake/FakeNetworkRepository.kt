@@ -60,7 +60,7 @@ class FakeNetworkRepository @Inject constructor() : NetworkRepository {
     override suspend fun getMetricList(brewId: Long?): Result<List<Metric>> {
         simulateNetDelay()
         val brew = brewList.find { brew -> brew.id == brewId }
-        val startBrewTime = brew?.date ?: LocalDateTime.now()
+        val startBrewTime = brew?.date ?: LocalDateTime.of(2026, 9, 1, 12, 0, 0)
         val list = if (brewId == null) {
             generateTrashMetrics(startBrewTime, Random(-1))
         } else {
@@ -68,11 +68,11 @@ class FakeNetworkRepository @Inject constructor() : NetworkRepository {
         }
 
         val baseIndex = if (brewId == null) 0 else (brewId + 1) * 1_000_000
-        list.mapIndexed { index, metric ->
+        val reIdList = list.mapIndexed { index, metric ->
             metric.copy(id = baseIndex + index)
         }
 
-        return Result.success(list)
+        return Result.success(reIdList)
     }
 
     override fun getDevice(deviceId: Long): Result<Device> {

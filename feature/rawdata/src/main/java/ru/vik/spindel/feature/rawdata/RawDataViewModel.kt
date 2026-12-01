@@ -4,38 +4,42 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import jakarta.inject.Inject
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import ru.vik.spindel.core.brews.api.BrewRepository
+import ru.vik.spindel.core.metrics.api.Metric
 import ru.vik.spindel.core.metrics.api.MetricsRepository
 
 @HiltViewModel
 class RawDataViewModel @Inject constructor(
-    private val brewRepository: BrewRepository,
     private val metricsRepository: MetricsRepository,
+    private val brewListUseCase: BrewListUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(RawDataState())
     val uiState = _uiState.asStateFlow()
 
     init {
-        loadBrewList()
+        observeBrewList()
+        observeMetricsByBrewSelection()
     }
 
     /** Обработчик действий пользователя. **/
     fun handleIntent(intent: RawDataIntent) {
         when (intent) {
             is RawDataIntent.ChangeRowSelected -> onRowChangeSelected(intent.id)
-            is RawDataIntent.SelectBrew -> selectBrew(intent.selection)
+            is RawDataIntent.SelectBrew -> onSelectBrew(intent.selection)
         }
     }
 
     /** Выбор варки для отображения метрик. **/
-    private fun selectBrew(selection: BrewSelection) {
+    private fun onSelectBrew(selection: BrewSelection) {
         val brewSelector = selection.toSelectorState()
         _uiState.update { value ->
             value.copy(
@@ -44,77 +48,109 @@ class RawDataViewModel @Inject constructor(
             )
         }
         when (selection) {
+            is BrewSelection.NotSelected -> clearBrewMetricsForNonSelectedBrew()
+            is BrewSelection.Unassigned -> loadBrewMetrics(brew = null)
             is BrewSelection.Brew -> loadBrewMetrics(selection.brew)
-            is BrewSelection.NotSelected -> clearBrewMetrics()
-            is BrewSelection.Unassigned -> loadBrewMetrics(null)
         }
     }
 
     /** Изменение выделения элемента таблицы. **/
     private fun onRowChangeSelected(id: Long) {
-        _uiState.update { value ->
-            value.copy(metrics = value.metrics.copy(selected = value.metrics.selected.toggled(id)))
-        }
+        _uiState.update { it.toggledRowSelection(id) }
     }
 
-    /** Очистка списка метрик. **/
-    private fun clearBrewMetrics() {
-        _uiState.update { value ->
-            value.copy(
-                metrics = MetricsState(),
-                brewPicker = value.brewPicker.copy(selectedBrew = null)
-            )
-        }
+    /** Очистка списка метрик, когда варка не выбрана. **/
+    private fun clearBrewMetricsForNonSelectedBrew() {
+        _uiState.update { it.clearMetrics() }
     }
 
-    /** Загрузка списка метрик варки. **/
+    /**
+     * Загрузка списка метрик варки.
+     *
+     * @param brew Выбранная варка.
+     * При brew = null будут подгружены метрики без привязки к какой-либо варке.
+     */
     private fun loadBrewMetrics(brew: BrewUi?) {
         viewModelScope.launch {
-            metricsRepository.observeMetrics(brew?.id)
-                .onStart {
-                    _uiState.update { value ->
-                        value.copy(
-                            metrics = MetricsState().copy(isLoading = true),
-                            brewPicker = value.brewPicker.copy(selectedBrew = brew)
-                        )
-                    }
-                    metricsRepository.refreshMetrics(brew?.id)
-                }
-                .collect { list ->
-                    val metricsUi = list.map { it.toMetricUi() }
+            _uiState.update { it.setMetricsIsLoading() }
+            metricsRepository.refreshMetrics(brew?.id)
+        }
+    }
 
+    /** Отслеживает список варок. **/
+    private fun observeBrewList() {
+        viewModelScope.launch {
+            brewListUseCase()
+                .collect { (unassignedCount, brewUiList) ->
                     _uiState.update { value ->
                         value.copy(
-                            metrics = value.metrics.copy(list = metricsUi, isLoading = false)
+                            brewPicker = value.brewPicker.copy(
+                                brews = brewUiList,
+                                unassignedCount = unassignedCount
+                            )
                         )
                     }
                 }
         }
     }
 
-    /** Загрузка списка варок. **/
-    private fun loadBrewList() {
+    @OptIn(ExperimentalCoroutinesApi::class)
+    /**
+     * Отслеживает список метрик для выбранной варки.
+     * Подписывается на [текущую выбранную варку][BrewPickerState.selection] в [UI-состоянии][uiState].
+     */
+    private fun observeMetricsByBrewSelection() {
+        // При обновлении варки будем менять подписку на список метрик.
         viewModelScope.launch {
-            brewRepository.observeBrews()
-                // THINKING [2026.11.16]: Есть ли смысл вынести часть этого кода в UseCase?
-                .combine(metricsRepository.observeCountsByBrew()) { brews, brewMetrics ->
-                    val unassignedCount = brewMetrics.firstOrNull { it.brewId == null }?.count
-                    if (unassignedCount != null) {
-                        _uiState.update { value ->
-                            value.copy(brewPicker = value.brewPicker.copy(unassignedCount = unassignedCount))
+            _uiState
+                .map { it.brewPicker.selection }
+                .distinctUntilChanged()
+                .flatMapLatest { selection ->
+                    channelFlow {
+                        val brewId = when (selection) {
+                            is BrewSelection.NotSelected -> return@channelFlow
+                            is BrewSelection.Unassigned -> null
+                            is BrewSelection.Brew -> selection.brew.id
+                        }
+
+                        metricsRepository.observeMetrics(brewId).collect { list ->
+                            send(list)
                         }
                     }
-                    val counts = brewMetrics.associate { it.brewId to it.count }
-
-                    brews.map { brew -> brew.toBrewUi(counts[brew.id] ?: 0) }
                 }
-                .collect { brewUiList ->
-                    _uiState.update { it.copy(brewPicker = it.brewPicker.copy(brews = brewUiList)) }
+                .map(List<Metric>::toMetricUi)
+                .collect { metricsUi ->
+                    _uiState.update { it.finalizeMetricsList(metricsUi) }
                 }
         }
     }
 }
 
+/** Изменяет выделение строки таблицы. **/
+private fun RawDataState.toggledRowSelection(id: Long): RawDataState = copy(
+    metrics = metrics.copy(
+        selected = metrics.selected.toggled(id)
+    )
+)
+
+/** Изменяет выделение элемента-строки. **/
 private fun <T> Set<T>.toggled(element: T): Set<T> =
     if (element in this) this - element else this + element
 
+/** Очищает список метрик варки. **/
+private fun RawDataState.clearMetrics(): RawDataState = copy(
+    metrics = MetricsState(),
+)
+
+/** Устанавливает флаг загрузки списка метрик. **/
+private fun RawDataState.setMetricsIsLoading(): RawDataState = copy(
+    metrics = MetricsState().copy(isLoading = true),
+)
+
+/** Устанавливает список метрик, снимает флаг загрузки. **/
+private fun RawDataState.finalizeMetricsList(metricsUi: List<MetricUi>): RawDataState = copy(
+    metrics = metrics.copy(
+        list = metricsUi,
+        isLoading = false,
+    )
+)

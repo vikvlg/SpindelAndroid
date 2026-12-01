@@ -22,8 +22,6 @@ data class BrewPickerState(
     val brews: List<BrewUi> = emptyList(),
     /** Текущий вариант селектора варок. **/
     val selection: BrewSelection = BrewSelection.NotSelected,
-    /** Выбранная варка. **/
-    val selectedBrew: BrewUi? = null,
     /** Количество метрик без привязки к конкретной варке. **/
     val unassignedCount: Int = 0,
 )
