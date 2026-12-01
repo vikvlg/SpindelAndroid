@@ -28,6 +28,8 @@ fun Metric.toMetricUi(): MetricUi {
     )
 }
 
+fun List<Metric>.toMetricUi(): List<MetricUi> = map(Metric::toMetricUi)
+
 private fun LocalDateTime.toBrewDateText(
     dateStyle: FormatStyle = FormatStyle.MEDIUM,
 ): String {
