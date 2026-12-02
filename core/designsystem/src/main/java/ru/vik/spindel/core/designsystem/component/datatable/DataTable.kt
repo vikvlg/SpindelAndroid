@@ -53,7 +53,7 @@ fun <T> DataTable(
     fixedRowHeader: Boolean = true,
     onRowClick: GestureCallback<T> = null,
     onRowLongClick: GestureCallback<T> = null,
-    placeHolder: @Composable () -> Unit = DataTableDefaults::PlaceHolder,
+    placeHolder: @Composable () -> Unit = { DataTableDefaults.PlaceHolder(color = colors.secondaryContent) },
     tableState: DataTableState = rememberDataTableState(),
     colors: DataTableColors = DataTableDefaults.colors(),
     headerHeight: Dp = DataTableDefaults.HeaderHeight,
@@ -113,6 +113,10 @@ fun <T> DataTable(
                     tableState = tableState,
                 )
                 .build()
+                .apply {
+                    // Учтем плавающий заголовок для корректной навигации между строк.
+                    tableState.headerOffset = if (fixedRowHeader) 0 else 1
+                }
         }
 
         Column(

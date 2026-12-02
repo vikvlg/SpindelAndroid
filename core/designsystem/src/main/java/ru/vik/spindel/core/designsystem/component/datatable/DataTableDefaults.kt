@@ -84,14 +84,17 @@ object DataTableDefaults {
     )
 
     @Composable
-    fun PlaceHolder(@StringRes strId: Int = R.string.designsystem_datatable_empty_list) {
+    fun PlaceHolder(
+        @StringRes strId: Int = R.string.designsystem_datatable_empty_list,
+        color: Color = colors().secondaryContent
+    ) {
         Text(
             modifier = Modifier
                 .fillMaxSize()
                 .wrapContentHeight(Alignment.CenterVertically),
             text = stringResource(strId),
             textAlign = TextAlign.Center,
-            //color = colors.secondaryContent
+            color = color
         )
     }
 }
