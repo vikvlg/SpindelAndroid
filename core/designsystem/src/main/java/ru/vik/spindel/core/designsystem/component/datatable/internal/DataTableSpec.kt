@@ -5,6 +5,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import ru.vik.spindel.core.designsystem.component.datatable.DataTableColors
 import ru.vik.spindel.core.designsystem.component.datatable.DataTableColumn
 import ru.vik.spindel.core.designsystem.component.datatable.DataTableGridLines
@@ -55,6 +56,7 @@ internal data class DataTableSpec<T> private constructor(
     internal data class ContentSpec<T>(
         val pinnedColumns: List<ResolvedColumn<T>>,
         val scrollableColumns: List<ResolvedColumn<T>>,
+        val pinnedWidth: Dp,
     )
 
     internal companion object {
@@ -124,6 +126,7 @@ internal data class DataTableSpec<T> private constructor(
             _content = ContentSpec(
                 pinnedColumns = pinnedColumns,
                 scrollableColumns = scrollableColumns,
+                pinnedWidth = pinnedColumns.sumOf { it.width }
             )
             return this
         }
@@ -150,3 +153,12 @@ internal data class ResolvedColumn<T>(
     val column: DataTableColumn<T>,
     val width: Dp,
 )
+
+/** Суммирование Dp-параметра. **/
+private inline fun <T> Iterable<T>.sumOf(selector: (T) -> Dp): Dp {
+    var sum = 0f
+    for (element in this) {
+        sum += selector(element).value
+    }
+    return sum.dp
+}
