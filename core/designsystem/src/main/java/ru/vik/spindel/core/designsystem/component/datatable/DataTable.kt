@@ -70,7 +70,7 @@ fun <T> DataTable(
     columns.forEachPinnedColumn(fixedColumnCount) { column ->
         when (column.width) {
             is DataTableColumn.Width.Fixed -> pinnedWidth += column.width.fixedWidth
-            is DataTableColumn.Width.Flexed -> throw Exception("Fixed columns require a fixed width. Column '${column.title}' has a flex width.")
+            is DataTableColumn.Width.Flexed -> throw IllegalArgumentException("Fixed columns require a fixed width. Column '${column.title}' has a flex width.")
         }
     }
 
@@ -88,26 +88,36 @@ fun <T> DataTable(
 //            }
 //        }
 
-    val spec = DataTableSpec(
-        pinnedColumns = columns.filterPinnedColumn(fixedColumnCount).map { ResolvedColumn(it, it.calcWidth()) },
-        scrollableColumns = columns.filterUnpinnedColumn(fixedColumnCount).map { ResolvedColumn(it, it.calcWidth()) },
-        fixedRowHeader = fixedRowHeader,
-        onRowClick = onRowClick,
-        onRowLongClick = onRowLongClick,
-        placeHolder = placeHolder,
-        //pinnedWidth = pinnedWidth,
-        headerHeight = headerHeight,
-        rowHeight = rowHeight,
-        cellPadding = cellPadding,
-        gridLines = gridLines,
-        gridLineThickness = gridLineThickness,
-        colors = colors,
-        headerTextStyle = headerTextStyle,
-        cellTextStyle = cellTextStyle,
-        headerVerticalAlign = headerVerticalAlign,
-        cellVerticalAlign = cellVerticalAlign,
-        tableState = tableState,
-    )
+    val spec = remember(columns) {
+        DataTableSpec.builder<T>()
+            .layout(
+                fixedRowHeader = fixedRowHeader,
+                headerHeight = headerHeight,
+                rowHeight = rowHeight,
+                cellPadding = cellPadding,
+                headerVerticalAlign = headerVerticalAlign,
+                cellVerticalAlign = cellVerticalAlign,
+            )
+            .styling(
+                colors = colors,
+                gridLines = gridLines,
+                gridLineThickness = gridLineThickness,
+                headerTextStyle = headerTextStyle,
+                cellTextStyle = cellTextStyle,
+            )
+            .callbacks(
+                onRowClick = onRowClick,
+                onRowLongClick = onRowLongClick,
+            )
+            .content(
+                pinnedColumns = columns.filterPinnedColumn(fixedColumnCount).map { ResolvedColumn(it, it.calcWidth()) },
+                scrollableColumns = columns.filterUnpinnedColumn(fixedColumnCount).map { ResolvedColumn(it, it.calcWidth()) },
+            )
+            .state(
+                tableState = tableState,
+            )
+            .build()
+    }
 
     Column(
         modifier = Modifier
@@ -115,7 +125,7 @@ fun <T> DataTable(
             .verticalScrollbar(
                 state = tableState.listState,
                 color = colors.scrollbarThumb,
-                topInset = spec.headerHeight,
+                topInset = spec.layout.headerHeight,
             )
 //                .weight(1f)
 //                .then(
@@ -134,7 +144,7 @@ fun <T> DataTable(
         spec.FixedHeader()
 
         if (items.isEmpty()) {
-            spec.PlaceHolder()
+            placeHolder()
         } else {
             LazyColumn(state = tableState.listState) {
                 item {
@@ -149,16 +159,10 @@ fun <T> DataTable(
     }
 }
 
-/** Заполнитель таблицы, когда нет данных. **/
-@Composable
-private fun <T> DataTableSpec<T>.PlaceHolder() {
-    placeHolder()
-}
-
 /** Фиксированный заголовок таблицы. **/
 @Composable
 private fun <T> DataTableSpec<T>.FixedHeader() {
-    if (fixedRowHeader) {
+    if (layout.fixedRowHeader) {
         Header()
     }
 }
@@ -166,7 +170,7 @@ private fun <T> DataTableSpec<T>.FixedHeader() {
 /** Плавающий заголовок таблицы. **/
 @Composable
 private fun <T> DataTableSpec<T>.FlexedHeader() {
-    if (!fixedRowHeader) {
+    if (!layout.fixedRowHeader) {
         Header()
     }
 }
@@ -176,12 +180,12 @@ private fun <T> DataTableSpec<T>.FlexedHeader() {
 private fun <T> DataTableSpec<T>.Header() {
     Row(
         modifier = Modifier
-            .height(headerHeight)
-            .background(colors.headerBackground)
-            .rowGridLine(gridLines, colors.divider, gridLineThickness)
+            .height(layout.headerHeight)
+            .background(styling.colors.headerBackground)
+            .rowGridLine(styling.gridLines, styling.colors.divider, styling.gridLineThickness)
     ) {
         // Ячейки фиксированных столбцов
-        pinnedColumns.forEach { column ->
+        content.pinnedColumns.forEach { column ->
             HeaderCell(column)
         }
         // Ячейки плавающих столбцов
@@ -190,7 +194,7 @@ private fun <T> DataTableSpec<T>.Header() {
             .fillMaxWidth()
             .horizontalScroll(state = tableState.horizontalScrollState, overscrollEffect = rowOverscroll) // Переведем овер-скролл строки на всю таблицу.
         ) {
-            scrollableColumns.forEach { column ->
+            content.scrollableColumns.forEach { column ->
                 HeaderCell(column)
             }
         }
@@ -204,14 +208,14 @@ private fun <T> DataTableSpec<T>.HeaderCell(
 ) {
     Text(
         modifier = Modifier
-            .height(headerHeight)
+            .height(layout.headerHeight)
             .width(column.width)
-            .padding(cellPadding)
-            .wrapContentHeight(headerVerticalAlign),
+            .padding(layout.cellPadding)
+            .wrapContentHeight(layout.headerVerticalAlign),
         text = stringResource(column.column.title),
         textAlign = column.column.titleAlign,
-        color = colors.headerContent,
-        style = headerTextStyle,
+        color = styling.colors.headerContent,
+        style = styling.headerTextStyle,
     )
 }
 
@@ -222,22 +226,22 @@ private fun <T> DataTableSpec<T>.Row(
     isSelected: Boolean,
 ) {
     val clickModifier =
-        if (onRowClick != null || onRowLongClick != null) {
+        if (callbacks.onRowClick != null || callbacks.onRowLongClick != null) {
             Modifier.combinedClickable(
-                onClick = { onRowClick?.invoke(row) },
-                onLongClick = onRowLongClick?.let { { it(row) } },
+                onClick = { callbacks.onRowClick?.invoke(row) },
+                onLongClick = callbacks.onRowLongClick?.let { { it(row) } },
             )
         } else {
             Modifier
         }
 
     Row(modifier = Modifier
-        .height(rowHeight)
-        .background(if (isSelected) colors.selectedRowBackground else colors.rowBackground)
+        .height(layout.rowHeight)
+        .background(if (isSelected) styling.colors.selectedRowBackground else styling.colors.rowBackground)
         .then(clickModifier)
     ) {
         // Закрепленные столбцы, если они есть
-        pinnedColumns.forEach { column ->
+        content.pinnedColumns.forEach { column ->
             Cell(
                 item = row,
                 column = column,
@@ -250,10 +254,10 @@ private fun <T> DataTableSpec<T>.Row(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .rowGridLine(gridLines, colors.divider, gridLineThickness)
+                .rowGridLine(styling.gridLines, styling.colors.divider, styling.gridLineThickness)
                 .horizontalScroll(state = tableState.horizontalScrollState, overscrollEffect = rowOverscroll) // Переведем овер-скролл строки на всю таблицу.
         ) {
-            scrollableColumns.forEach { column ->
+            content.scrollableColumns.forEach { column ->
                 Cell(
                     item = row,
                     column = column,
@@ -271,21 +275,21 @@ private fun <T> DataTableSpec<T>.Cell(
     column: ResolvedColumn<T>,
     isFixed: Boolean,
 ) {
-    val background = if (isFixed) colors.pinnedBackground else Color.Unspecified
-    val color = if (isFixed) colors.pinnedCellContent else colors.unpinnedCellContent
+    val background = if (isFixed) styling.colors.pinnedBackground else Color.Unspecified
+    val color = if (isFixed) styling.colors.pinnedCellContent else styling.colors.unpinnedCellContent
 
     Text(
         modifier = Modifier
-            .height(rowHeight)
+            .height(layout.rowHeight)
             .width(column.width)
             .background(background)
-            .cellGridLine(gridLines, colors.divider, gridLineThickness)
+            .cellGridLine(styling.gridLines, styling.colors.divider, styling.gridLineThickness)
             // WARNING: padding обязательно должен быть после cellGridLine, чтобы не ломать отрисовку сетки.
-            .padding(cellPadding)
-            .wrapContentHeight(cellVerticalAlign),
+            .padding(layout.cellPadding)
+            .wrapContentHeight(layout.cellVerticalAlign),
         text = column.column.text(item),
         textAlign = column.column.textAlign,
-        style = cellTextStyle,
+        style = styling.cellTextStyle,
         color = color,
     )
 }
