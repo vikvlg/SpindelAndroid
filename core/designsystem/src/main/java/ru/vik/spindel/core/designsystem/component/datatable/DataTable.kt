@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.overscroll
 import androidx.compose.foundation.withoutVisualEffect
@@ -48,7 +49,7 @@ fun <T> DataTable(
     key: (T) -> Any,
     selectedKeys: Set<Any> = emptySet(),
     columns: List<DataTableColumn<T>>,
-    fixedColumnCount: Int = 1,
+    fixedColumnCount: Int = 0,
     fixedRowHeader: Boolean = true,
     onRowClick: GestureCallback<T> = null,
     onRowLongClick: GestureCallback<T> = null,
@@ -87,6 +88,7 @@ fun <T> DataTable(
                 .layout(
                     fixedRowHeader = fixedRowHeader,
                     headerHeight = headerHeight,
+                    fixedHeaderHeight = if (fixedRowHeader) headerHeight else 0.dp,
                     rowHeight = rowHeight,
                     cellPadding = cellPadding,
                     headerVerticalAlign = headerVerticalAlign,
@@ -119,7 +121,7 @@ fun <T> DataTable(
                 .verticalScrollbar(
                     state = tableState.listState,
                     color = colors.scrollbarThumb,
-                    topInset = spec.layout.headerHeight,
+                    topInset = spec.layout.fixedHeaderHeight,
                 )
 //                .weight(1f)
 //                .then(
@@ -135,16 +137,16 @@ fun <T> DataTable(
                     endShadowColor = colors.endShadow,
                 )
         ) {
-            spec.FixedHeader()
+            // Если должен отображаться плейс-холдер, то принудительно показываем фиксированной заголовок,
+            // чтобы не заморачиваться с отображением плавающего заголовка и плейс-холдера.
+            val showPlaceHolder = items.isEmpty()
+            spec.FixedHeader(showPlaceHolder)
 
-            if (items.isEmpty()) {
+            if (showPlaceHolder) {
                 placeHolder()
             } else {
                 LazyColumn(state = tableState.listState) {
-                    item {
-                        spec.FlexedHeader()
-                    }
-
+                    flexedHeader(spec)
                     items(items = items, key = key) { item ->
                         spec.Row(item, selectedKeys.contains(key(item)))
                     }
@@ -156,17 +158,18 @@ fun <T> DataTable(
 
 /** Фиксированный заголовок таблицы. **/
 @Composable
-private fun <T> DataTableSpec<T>.FixedHeader() {
-    if (layout.fixedRowHeader) {
+private fun <T> DataTableSpec<T>.FixedHeader(force: Boolean) {
+    if (force || layout.fixedRowHeader) {
         Header()
     }
 }
 
 /** Плавающий заголовок таблицы. **/
-@Composable
-private fun <T> DataTableSpec<T>.FlexedHeader() {
-    if (!layout.fixedRowHeader) {
-        Header()
+private fun <T> LazyListScope.flexedHeader(spec: DataTableSpec<T>) {
+    if (!spec.layout.fixedRowHeader) {
+        item(key = "table_header", contentType = "header") {
+            spec.Header()
+        }
     }
 }
 

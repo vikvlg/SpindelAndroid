@@ -31,6 +31,7 @@ internal data class DataTableSpec<T> private constructor(
     internal data class LayoutSpec(
         val fixedRowHeader: Boolean,
         val headerHeight: Dp,
+        val fixedHeaderHeight: Dp,
         val rowHeight: Dp,
         val cellPadding: PaddingValues,
         val headerVerticalAlign: Alignment.Vertical,
@@ -75,6 +76,7 @@ internal data class DataTableSpec<T> private constructor(
         fun layout(
             fixedRowHeader: Boolean,
             headerHeight: Dp,
+            fixedHeaderHeight: Dp,
             rowHeight: Dp,
             cellPadding: PaddingValues,
             headerVerticalAlign: Alignment.Vertical,
@@ -83,6 +85,7 @@ internal data class DataTableSpec<T> private constructor(
             _layout = LayoutSpec(
                 fixedRowHeader = fixedRowHeader,
                 headerHeight = headerHeight,
+                fixedHeaderHeight = fixedHeaderHeight,
                 rowHeight = rowHeight,
                 cellPadding = cellPadding,
                 headerVerticalAlign = headerVerticalAlign,
