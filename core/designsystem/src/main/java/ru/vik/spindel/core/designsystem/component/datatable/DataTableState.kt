@@ -78,10 +78,13 @@ class DataTableState internal constructor(
 
 @Composable
 fun rememberDataTableState(): DataTableState {
+    // INFO: listState и horizontalScrollState сохраняются (rememberSaveable) внутри стандартных функций,
+    // так что будут переживать поворот экрана,
+    // overscroll'у этого не требуется.
     val listState = rememberLazyListState()
     val horizontalScrollState = rememberScrollState()
     val overscroll = rememberOverscrollEffect()
-    return remember(listState, horizontalScrollState) {
+    return remember(listState, horizontalScrollState, overscroll) {
         DataTableState(listState, horizontalScrollState, overscroll)
     }
 }

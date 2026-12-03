@@ -37,9 +37,12 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import ru.vik.spindel.core.designsystem.R
 import ru.vik.spindel.core.designsystem.component.datatable.internal.DataTableSpec
 import ru.vik.spindel.core.designsystem.component.datatable.internal.ResolvedColumn
 import kotlin.math.max
@@ -137,7 +140,7 @@ fun <T> DataTable(
                 .overscroll(spec.tableState.overscroll) // Общий эффект овер-скролла на всю таблицу
                 .horizontalScrollShadows(
                     state = tableState.horizontalScrollState,
-                    pinnedWidth = spec.content.pinnedWidth,
+                    pinnedWidth = spec.content.pinnedWidth, // Тень рисуем по границе зафиксированного столбца.
                     startShadowColor = colors.startShadow,
                     endShadowColor = colors.endShadow,
                 )
@@ -231,6 +234,7 @@ private fun <T> DataTableSpec<T>.Row(
     val clickModifier =
         if (callbacks.onRowClick != null || callbacks.onRowLongClick != null) {
             Modifier.combinedClickable(
+                onClickLabel = stringResource(R.string.designsystem_datatable_select_row_action),
                 onClick = { callbacks.onRowClick?.invoke(row) },
                 onLongClick = callbacks.onRowLongClick?.let { { it(row) } },
             )
@@ -241,6 +245,9 @@ private fun <T> DataTableSpec<T>.Row(
     Row(modifier = Modifier
         .height(layout.rowHeight)
         .background(if (isSelected) styling.colors.selectedRowBackground else styling.colors.rowBackground)
+        .semantics(mergeDescendants = true) {
+            selected = isSelected
+        }
         .then(clickModifier)
     ) {
         // Закрепленные столбцы, если они есть
