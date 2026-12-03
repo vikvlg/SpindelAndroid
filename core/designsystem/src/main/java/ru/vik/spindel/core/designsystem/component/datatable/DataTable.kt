@@ -51,6 +51,7 @@ import kotlin.math.max
 fun <T> DataTable(
     items: List<T>,
     itemKey: (T) -> Any,
+    modifier: Modifier = Modifier,
     selectedKeys: Set<Any> = emptySet(),
     columns: List<DataTableColumn<T>>,
     fixedColumnCount: Int = 0,
@@ -77,7 +78,7 @@ fun <T> DataTable(
         }
     }
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = modifier) {
         // Конфигуратор таблицы
         val spec = remember(columns, maxWidth) {
             // Рассчитаем свободное место под плавающие столбцы

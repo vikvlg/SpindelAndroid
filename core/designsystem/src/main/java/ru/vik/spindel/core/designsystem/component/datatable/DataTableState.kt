@@ -67,7 +67,7 @@ class DataTableState internal constructor(
     /** Мгновенно прокручивает таблицу к заданной строке. **/
     suspend fun scrollToRow(index: Int) {
         // INFO: Нет смысла тащить сюда список данных, так что валидацию индекса переложим на LazyListState.
-        listState.scrollToItem(index)
+        listState.scrollToItem(index + headerOffset)
     }
 
     /** Мгновенное прокручивает таблицу влево. **/
