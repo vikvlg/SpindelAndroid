@@ -21,9 +21,15 @@ class DataTableState internal constructor(
     val firstVisibleRowIndex: Int
         get() = listState.firstVisibleItemIndex
 
-    /** Таблица прокручена вниз от начала (например, чтобы показать кнопку «Наверх»). */
+    /** Возвращает true, если список не находится в самом верху. */
     val isScrolledFromTop: Boolean
         get() = listState.canScrollBackward
+
+    /**
+     * Количество строк в плавающем заголовке.
+     * Нужно для корректного перемещения между строчками с данными.
+     */
+    internal var headerOffset: Int = 0
 
     /**
      * Прокручивает таблицу к следующей строке, подходящей под условие [predicate].
@@ -40,11 +46,11 @@ class DataTableState internal constructor(
         val nextIndex = items.withIndex()
             .firstOrNull { (index, item) -> index > currentIndex && predicate(item) }
             ?.index
-        // Если ниже подходящих строк нет — ищем с самого начала таблицы
+            // Если ниже подходящих строк нет — ищем с самого начала таблицы
             ?: items.indexOfFirst(predicate)
 
-        if (nextIndex != -1) {
-            listState.animateScrollToItem(nextIndex)
+        if (nextIndex >= 0) {
+            listState.animateScrollToItem(nextIndex + headerOffset)
         }
     }
 
@@ -60,7 +66,8 @@ class DataTableState internal constructor(
 
     /** Мгновенно прокручивает таблицу к заданной строке. **/
     suspend fun scrollToRow(index: Int) {
-        listState.scrollToItem(index)
+        // INFO: Нет смысла тащить сюда список данных, так что валидацию индекса переложим на LazyListState.
+        listState.scrollToItem(index + headerOffset)
     }
 
     /** Мгновенное прокручивает таблицу влево. **/
@@ -71,10 +78,13 @@ class DataTableState internal constructor(
 
 @Composable
 fun rememberDataTableState(): DataTableState {
+    // INFO: listState и horizontalScrollState сохраняются (rememberSaveable) внутри стандартных функций,
+    // так что будут переживать поворот экрана,
+    // overscroll'у этого не требуется.
     val listState = rememberLazyListState()
     val horizontalScrollState = rememberScrollState()
     val overscroll = rememberOverscrollEffect()
-    return remember(listState, horizontalScrollState) {
+    return remember(listState, horizontalScrollState, overscroll) {
         DataTableState(listState, horizontalScrollState, overscroll)
     }
 }

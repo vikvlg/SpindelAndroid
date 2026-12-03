@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.Card
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -56,7 +55,6 @@ fun RawDataRoute(viewModel: RawDataViewModel = hiltViewModel()) {
     RawDataScreen(state, viewModel::handleIntent)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RawDataScreen(
     state: RawDataState,
@@ -89,12 +87,14 @@ fun RawDataScreen(
             Box(Modifier.weight(1f)) {
                 DataTable(
                     items = state.metrics.list,
-                    key = { metric -> metric.id },
+                    itemKey = { metric -> metric.id },
+                    modifier = Modifier.fillMaxSize(),
                     placeHolder = { TablePlaceHolder(state = state, onClick = { showBrewPicker = true }) },
                     selectedKeys = state.metrics.selected,
                     onRowClick = { metric -> onIntent(RawDataIntent.ChangeRowSelected(metric.id)) },
                     columns = columns,
                     tableState = tableState,
+                    fixedColumnCount = 1,
                     //fixedRowHeader = false,
                 )
                 BottomBar(
@@ -235,8 +235,8 @@ private fun FloatingSelectionInfo(
 private fun rememberMetricsColumns(): List<DataTableColumn<MetricUi>> {
     return remember {
         listOf(
-            DataTableColumn(title = R.string.rawdata_column_id, width = DataTableColumn.Width.Fixed(36.dp)) { metric -> metric.id.toString() },
-            DataTableColumn(title = R.string.rawdata_column_date, width = DataTableColumn.Width.Fixed(100.dp)) { metric -> metric.dateText },
+            DataTableColumn(title = R.string.rawdata_column_id, width = DataTableColumn.Width.Fixed(64.dp)) { metric -> metric.id.toString() },
+            DataTableColumn(title = R.string.rawdata_column_date, width = DataTableColumn.Width.Flexed(100.dp)) { metric -> metric.dateText },
             DataTableColumn(title = R.string.rawdata_column_gravity, width = DataTableColumn.Width.Fixed(64.dp), textAlign = TextAlign.End) { metric -> metric.gravityText },
             DataTableColumn(title = R.string.rawdata_column_temperature, width = DataTableColumn.Width.Fixed(64.dp), textAlign = TextAlign.End) { metric -> metric.temperatureText },
             DataTableColumn(title = R.string.rawdata_column_debug_text, width = DataTableColumn.Width.Flexed(200.dp)) { it.debugText },

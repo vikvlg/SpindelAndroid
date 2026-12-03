@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.times
 
 /** Данные столбца таблицы. **/
 @Immutable
@@ -25,5 +26,29 @@ data class DataTableColumn<T>(
         data class Fixed(val fixedWidth: Dp) : Width
         /** Плавающая ширина столбца. **/
         data class Flexed(val minWidth: Dp, val weight: Float = 1f) : Width
+    }
+
+    /** Возвращает ширину столбца с учетом свободного места. **/
+    internal fun calcWidth(weightRatio: Dp): Dp {
+        return when (width) {
+            is Width.Fixed -> width.fixedWidth
+            is Width.Flexed -> width.minWidth + width.weight * weightRatio
+        }
+    }
+
+    /** Возвращает минимальную ширину столбца. **/
+    internal fun minWidth(): Dp {
+        return when (width) {
+            is Width.Fixed -> width.fixedWidth
+            is Width.Flexed -> width.minWidth
+        }
+    }
+
+    /** Возвращает вес ширины колонки. **/
+    internal fun weight(): Float {
+        return when (width) {
+            is Width.Fixed -> 0f
+            is Width.Flexed -> width.weight
+        }
     }
 }
