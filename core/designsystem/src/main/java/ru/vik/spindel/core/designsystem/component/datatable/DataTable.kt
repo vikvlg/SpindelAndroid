@@ -79,15 +79,7 @@ fun <T> DataTable(
             val resolvedColumns = columns.map { ResolvedColumn(it, it.calcWidth(weightRatio)) }
 
             DataTableSpec.builder<T>()
-                .layout(
-                    fixedRowHeader = layout.fixedRowHeader,
-                    headerHeight = layout.headerHeight,
-                    fixedHeaderHeight = layout.fixedHeaderHeight,
-                    rowHeight = layout.rowHeight,
-                    cellPadding = layout.cellPadding,
-                    headerVerticalAlign = layout.headerVerticalAlign,
-                    cellVerticalAlign = layout.cellVerticalAlign,
-                )
+                .layout(value = layout)
                 .styling(
                     colors = colors,
                     gridLines = styling.gridLines,

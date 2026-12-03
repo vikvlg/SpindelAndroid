@@ -6,6 +6,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
+/** Размеры, отступы и позиционирование. **/
 @Immutable
 data class DataTableLayout(
     val fixedRowHeader: Boolean,

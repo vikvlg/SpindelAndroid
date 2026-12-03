@@ -1,14 +1,13 @@
 package ru.vik.spindel.core.designsystem.component.datatable.internal
 
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Immutable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ru.vik.spindel.core.designsystem.component.datatable.DataTableColors
 import ru.vik.spindel.core.designsystem.component.datatable.DataTableColumn
 import ru.vik.spindel.core.designsystem.component.datatable.DataTableGridLines
+import ru.vik.spindel.core.designsystem.component.datatable.DataTableLayout
 import ru.vik.spindel.core.designsystem.component.datatable.DataTableState
 import ru.vik.spindel.core.designsystem.component.datatable.GestureCallback
 
@@ -17,7 +16,7 @@ import ru.vik.spindel.core.designsystem.component.datatable.GestureCallback
 @Immutable
 internal data class DataTableSpec<T> private constructor(
     /** Размеры, отступы, позиционирование заголовка. **/
-    val layout: LayoutSpec,
+    val layout: DataTableLayout,
     /** Цвета, сетка, шрифты **/
     val styling: StylingSpec,
     /** Обработчики кликов. **/
@@ -27,17 +26,6 @@ internal data class DataTableSpec<T> private constructor(
     /** Состояние прокрутки таблицы. **/
     val tableState: DataTableState,
 ) {
-    /** Размеры, отступы и позиционирование. **/
-    internal data class LayoutSpec(
-        val fixedRowHeader: Boolean,
-        val headerHeight: Dp,
-        val fixedHeaderHeight: Dp,
-        val rowHeight: Dp,
-        val cellPadding: PaddingValues,
-        val headerVerticalAlign: Alignment.Vertical,
-        val cellVerticalAlign: Alignment.Vertical,
-    )
-
     /** Визуальное оформление. **/
     internal data class StylingSpec(
         val colors: DataTableColors,
@@ -67,30 +55,14 @@ internal data class DataTableSpec<T> private constructor(
 
     /** Билдер-класс для пошагового создания DataTableSpec. */
     internal class Builder<T> {
-        private var _layout: LayoutSpec? = null
+        private var _layout: DataTableLayout? = null
         private var _styling: StylingSpec? = null
         private var _callbacks: Callbacks<T>? = null
         private var _content: ContentSpec<T>? = null
         private var _tableState: DataTableState? = null
 
-        fun layout(
-            fixedRowHeader: Boolean,
-            headerHeight: Dp,
-            fixedHeaderHeight: Dp,
-            rowHeight: Dp,
-            cellPadding: PaddingValues,
-            headerVerticalAlign: Alignment.Vertical,
-            cellVerticalAlign: Alignment.Vertical,
-        ): Builder<T> {
-            _layout = LayoutSpec(
-                fixedRowHeader = fixedRowHeader,
-                headerHeight = headerHeight,
-                fixedHeaderHeight = fixedHeaderHeight,
-                rowHeight = rowHeight,
-                cellPadding = cellPadding,
-                headerVerticalAlign = headerVerticalAlign,
-                cellVerticalAlign = cellVerticalAlign,
-            )
+        fun layout(value: DataTableLayout): Builder<T> {
+            _layout = value
             return this
         }
 
