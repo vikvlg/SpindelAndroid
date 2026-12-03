@@ -49,8 +49,8 @@ internal data class DataTableSpec<T> private constructor(
 
     /** Обработчики событий. **/
     internal data class Callbacks<T>(
-        val onRowClick: GestureCallback<T>,
-        val onRowLongClick: GestureCallback<T>,
+        val onRowClick: GestureCallback<T>?,
+        val onRowLongClick: GestureCallback<T>?,
     )
 
     /** Контент таблицы. **/
@@ -112,8 +112,8 @@ internal data class DataTableSpec<T> private constructor(
         }
 
         fun callbacks(
-            onRowClick: GestureCallback<T>,
-            onRowLongClick: GestureCallback<T>,
+            onRowClick: GestureCallback<T>?,
+            onRowLongClick: GestureCallback<T>?,
         ): Builder<T> {
             _callbacks = Callbacks(
                 onRowClick = onRowClick,

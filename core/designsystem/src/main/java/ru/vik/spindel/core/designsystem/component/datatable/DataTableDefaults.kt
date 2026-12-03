@@ -26,7 +26,7 @@ enum class DataTableGridLines(
     All(horizontal = true, vertical = true),
 }
 
-typealias GestureCallback<T> = ((T) -> Unit)?
+typealias GestureCallback<T> = (T) -> Unit
 
 object DataTableDefaults {
     val HeaderHeight = 48.dp

@@ -2,6 +2,7 @@ package ru.vik.spindel.core.designsystem.component.datatable
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.OverscrollEffect
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -46,13 +47,13 @@ import kotlin.math.max
 @Composable
 fun <T> DataTable(
     items: List<T>,
-    key: (T) -> Any,
+    itemKey: (T) -> Any,
     selectedKeys: Set<Any> = emptySet(),
     columns: List<DataTableColumn<T>>,
     fixedColumnCount: Int = 0,
     fixedRowHeader: Boolean = true,
-    onRowClick: GestureCallback<T> = null,
-    onRowLongClick: GestureCallback<T> = null,
+    onRowClick: GestureCallback<T>? = null,
+    onRowLongClick: GestureCallback<T>? = null,
     placeHolder: @Composable () -> Unit = { DataTableDefaults.PlaceHolder(color = colors.secondaryContent) },
     tableState: DataTableState = rememberDataTableState(),
     colors: DataTableColors = DataTableDefaults.colors(),
@@ -151,8 +152,8 @@ fun <T> DataTable(
             } else {
                 LazyColumn(state = tableState.listState) {
                     flexedHeader(spec)
-                    items(items = items, key = key) { item ->
-                        spec.Row(item, selectedKeys.contains(key(item)))
+                    items(items = items, key = itemKey) { item ->
+                        spec.Row(item, selectedKeys.contains(itemKey(item)))
                     }
                 }
             }
@@ -191,7 +192,7 @@ private fun <T> DataTableSpec<T>.Header() {
             HeaderCell(column)
         }
         // Ячейки плавающих столбцов
-        val rowOverscroll = remember(tableState.overscroll) { tableState.overscroll?.withoutVisualEffect() }
+        val rowOverscroll = rememberRowOverscroll()
         Row(modifier = Modifier
             .fillMaxWidth()
             .horizontalScroll(state = tableState.horizontalScrollState, overscrollEffect = rowOverscroll) // Переведем овер-скролл строки на всю таблицу.
@@ -252,7 +253,7 @@ private fun <T> DataTableSpec<T>.Row(
         }
 
         // Плавающие столбцы
-        val rowOverscroll = remember(tableState.overscroll) { tableState.overscroll?.withoutVisualEffect() }
+        val rowOverscroll = rememberRowOverscroll()
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -286,7 +287,6 @@ private fun <T> DataTableSpec<T>.Cell(
             .width(column.width)
             .background(background)
             .cellGridLine(styling.gridLines, styling.colors.divider, styling.gridLineThickness)
-            // WARNING: padding обязательно должен быть после cellGridLine, чтобы не ломать отрисовку сетки.
             .padding(layout.cellPadding)
             .wrapContentHeight(layout.cellVerticalAlign),
         text = column.column.text(item),
@@ -294,6 +294,15 @@ private fun <T> DataTableSpec<T>.Cell(
         style = styling.cellTextStyle,
         color = color,
     )
+}
+
+/**
+ * Эффект овер-скрола.
+ * Нельзя использовать общий на всю таблицу, нужно получать внутри каждой строки из-за особенности Lazy-работы с элементами.
+ */
+@Composable
+private fun <T> DataTableSpec<T>.rememberRowOverscroll(): OverscrollEffect? {
+    return remember(tableState.overscroll) { tableState.overscroll?.withoutVisualEffect() }
 }
 
 /** Рисует нижнюю линию всей строки. **/
