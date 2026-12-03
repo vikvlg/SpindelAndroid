@@ -10,7 +10,6 @@ import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,7 +27,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
@@ -39,7 +37,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ru.vik.spindel.core.designsystem.R
@@ -49,27 +46,19 @@ import kotlin.math.max
 
 @Composable
 fun <T> DataTable(
+    modifier: Modifier = Modifier,
     items: List<T>,
     itemKey: (T) -> Any,
-    modifier: Modifier = Modifier,
     selectedKeys: Set<Any> = emptySet(),
     columns: List<DataTableColumn<T>>,
     fixedColumnCount: Int = 0,
-    fixedRowHeader: Boolean = true,
     onRowClick: GestureCallback<T>? = null,
     onRowLongClick: GestureCallback<T>? = null,
     placeHolder: @Composable () -> Unit = { DataTableDefaults.PlaceHolder(color = colors.secondaryContent) },
     tableState: DataTableState = rememberDataTableState(),
     colors: DataTableColors = DataTableDefaults.colors(),
-    headerHeight: Dp = DataTableDefaults.HeaderHeight,
-    rowHeight: Dp = DataTableDefaults.RowHeight,
-    cellPadding: PaddingValues = DataTableDefaults.CellPadding,
-    gridLines: DataTableGridLines = DataTableDefaults.GridLines,
-    gridLineThickness: Dp = DataTableDefaults.GridLineThickness,
-    headerTextStyle: TextStyle = DataTableDefaults.headerTextStyle,
-    cellTextStyle: TextStyle = DataTableDefaults.cellTextStyle,
-    headerVerticalAlign: Alignment.Vertical = DataTableDefaults.headerVerticalAlign,
-    cellVerticalAlign: Alignment.Vertical = DataTableDefaults.cellVerticalAlign,
+    styling: DataTableStyling = DataTableDefaults.styling(),
+    layout: DataTableLayout = DataTableDefaults.layout(),
 ) {
     // Рассчитаем минимальную ширину всех колонок и вес колонок.
     val (minimumWidth, sumWeight) = remember(columns) {
@@ -80,31 +69,31 @@ fun <T> DataTable(
 
     BoxWithConstraints(modifier = modifier) {
         // Конфигуратор таблицы
-        val spec = remember(columns, maxWidth) {
+        val safeFixedColumnCount = fixedColumnCount.coerceIn(0, columns.size)
+        val spec = remember(columns, safeFixedColumnCount, onRowClick, onRowLongClick, tableState, colors, styling, layout, maxWidth) {
             // Рассчитаем свободное место под плавающие столбцы
             val freeWidth = maxWidth - minimumWidth
             val weightRatio = if (sumWeight == 0f || freeWidth <= 0.dp) 0.dp else (freeWidth / sumWeight)
             //Log.d("TEST", "availableWidth: $maxWidth; minimumTableWidth: $minimumWidth; freeWidth: $freeWidth; weightRatio: $weightRatio")
 
             val resolvedColumns = columns.map { ResolvedColumn(it, it.calcWidth(weightRatio)) }
-            val safeFixedColumnCount = fixedColumnCount.coerceAtLeast(0)
 
             DataTableSpec.builder<T>()
                 .layout(
-                    fixedRowHeader = fixedRowHeader,
-                    headerHeight = headerHeight,
-                    fixedHeaderHeight = if (fixedRowHeader) headerHeight else 0.dp,
-                    rowHeight = rowHeight,
-                    cellPadding = cellPadding,
-                    headerVerticalAlign = headerVerticalAlign,
-                    cellVerticalAlign = cellVerticalAlign,
+                    fixedRowHeader = layout.fixedRowHeader,
+                    headerHeight = layout.headerHeight,
+                    fixedHeaderHeight = layout.fixedHeaderHeight,
+                    rowHeight = layout.rowHeight,
+                    cellPadding = layout.cellPadding,
+                    headerVerticalAlign = layout.headerVerticalAlign,
+                    cellVerticalAlign = layout.cellVerticalAlign,
                 )
                 .styling(
                     colors = colors,
-                    gridLines = gridLines,
-                    gridLineThickness = gridLineThickness,
-                    headerTextStyle = headerTextStyle,
-                    cellTextStyle = cellTextStyle,
+                    gridLines = styling.gridLines,
+                    gridLineThickness = styling.gridLineThickness,
+                    headerTextStyle = styling.headerTextStyle,
+                    cellTextStyle = styling.cellTextStyle,
                 )
                 .callbacks(
                     onRowClick = onRowClick,
@@ -120,7 +109,7 @@ fun <T> DataTable(
                 .build()
                 .apply {
                     // Учтем плавающий заголовок для корректной навигации между строк.
-                    tableState.headerOffset = if (fixedRowHeader) 0 else 1
+                    tableState.headerOffset = if (layout.fixedRowHeader) 0 else 1
                 }
         }
 

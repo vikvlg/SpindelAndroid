@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ru.vik.spindel.core.designsystem.R
 
@@ -29,27 +30,30 @@ enum class DataTableGridLines(
 typealias GestureCallback<T> = (T) -> Unit
 
 object DataTableDefaults {
+
+    // Параметры компоновки
+
     val HeaderHeight = 48.dp
     val RowHeight = 48.dp
     val CellPadding = PaddingValues(horizontal = 8.dp)
-    val GridLines = DataTableGridLines.All
-    val GridLineThickness = 1.dp
     val ScrollbarThickness = 4.dp
     val ScrollbarMinThumbLength = 24.dp
     val headerVerticalAlign = Alignment.CenterVertically
     val cellVerticalAlign = Alignment.CenterVertically
-
-    // Внутренние размеры наружу не выставляем
     internal val StartShadowWidth = 8.dp
     internal val EndShadowWidth = 8.dp
 
-    // Стили зависят от темы, поэтому @Composable-геттер (как ButtonDefaults.shape в Material)
+    // Параметры стиля
+
+    val GridLines = DataTableGridLines.All
+    val GridLineThickness = 1.dp
     val headerTextStyle: TextStyle
         @Composable get() = MaterialTheme.typography.labelLarge
-
     val cellTextStyle: TextStyle
         @Composable get() = MaterialTheme.typography.bodyMedium
 
+
+    // Параметры цветов
 
     const val SHADOW_ALPHA = 0.2f
     const val SCROLLBAR_ALPHA = 0.5f
@@ -81,6 +85,36 @@ object DataTableDefaults {
         startShadow = startShadow,
         endShadow = endShadow,
         scrollbarThumb = scrollbarThumb
+    )
+
+    @Composable
+    fun styling(
+        gridLines: DataTableGridLines = GridLines,
+        gridLineThickness: Dp = GridLineThickness,
+        headerTextStyle: TextStyle = DataTableDefaults.headerTextStyle,
+        cellTextStyle: TextStyle = DataTableDefaults.cellTextStyle,
+    ): DataTableStyling = DataTableStyling(
+        gridLines = gridLines,
+        gridLineThickness = gridLineThickness,
+        headerTextStyle = headerTextStyle,
+        cellTextStyle = cellTextStyle,
+    )
+
+    @Composable
+    fun layout(
+        fixedRowHeader: Boolean = true,
+        headerHeight: Dp = HeaderHeight,
+        rowHeight: Dp = RowHeight,
+        cellPadding: PaddingValues = CellPadding,
+        headerVerticalAlign: Alignment.Vertical = DataTableDefaults.headerVerticalAlign,
+        cellVerticalAlign: Alignment.Vertical = DataTableDefaults.cellVerticalAlign,
+    ): DataTableLayout = DataTableLayout(
+        fixedRowHeader = fixedRowHeader,
+        headerHeight = headerHeight,
+        rowHeight = rowHeight,
+        cellPadding = cellPadding,
+        headerVerticalAlign = headerVerticalAlign,
+        cellVerticalAlign = cellVerticalAlign,
     )
 
     @Composable
