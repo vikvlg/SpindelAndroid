@@ -7,10 +7,10 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import ru.vik.spindel.core.database.api.DeviceLocalDataSource
+import ru.vik.spindel.core.database.api.DevicesLocalDataSource
 import ru.vik.spindel.core.devices.api.Device
 
-class DeviceLocalDataSourceFake : DeviceLocalDataSource {
+class DevicesLocalDataSourceFake : DevicesLocalDataSource {
     private var deviceKey: Long = 0
     private val deviceList: List<Device> = listOf(
         Device(++deviceKey, "Первый"),

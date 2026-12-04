@@ -3,13 +3,13 @@ package ru.vik.spindel.core.database.impl
 import jakarta.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import ru.vik.spindel.core.database.api.DeviceLocalDataSource
+import ru.vik.spindel.core.database.api.DevicesLocalDataSource
 import ru.vik.spindel.core.database.impl.model.DeviceDto
 import ru.vik.spindel.core.devices.api.Device
 
-class DeviceLocalDataSourceImpl @Inject internal constructor(
+class DevicesLocalDataSourceImpl @Inject internal constructor(
     private val deviceDao: DeviceDao,
-) : DeviceLocalDataSource {
+) : DevicesLocalDataSource {
     override fun observeDevices(): Flow<List<Device>> {
         return deviceDao.observeAll().map(List<DeviceDto>::toDeviceDomain)
     }

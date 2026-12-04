@@ -3,15 +3,15 @@ package ru.vik.spindel.core.database.impl
 import jakarta.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import ru.vik.spindel.core.database.api.MetricLocalDataSource
+import ru.vik.spindel.core.database.api.MetricsLocalDataSource
 import ru.vik.spindel.core.database.impl.model.BrewMetricCountTuple
 import ru.vik.spindel.core.database.impl.model.MetricDto
 import ru.vik.spindel.core.metrics.api.BrewMetricCount
 import ru.vik.spindel.core.metrics.api.Metric
 
-class MetricLocalDataSourceImpl @Inject internal constructor(
+class MetricsLocalDataSourceImpl @Inject internal constructor(
     private val metricDao: MetricDao,
-) : MetricLocalDataSource {
+) : MetricsLocalDataSource {
     override fun observeMetrics(brewId: Long?): Flow<List<Metric>> {
         return metricDao.observe(brewId).map (List<MetricDto>::toMetricDomain )
     }

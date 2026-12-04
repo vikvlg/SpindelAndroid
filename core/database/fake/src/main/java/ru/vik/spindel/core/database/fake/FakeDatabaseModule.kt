@@ -5,22 +5,22 @@ import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import jakarta.inject.Singleton
-import ru.vik.spindel.core.database.api.BrewLocalDataSource
-import ru.vik.spindel.core.database.api.DeviceLocalDataSource
-import ru.vik.spindel.core.database.api.MetricLocalDataSource
+import ru.vik.spindel.core.database.api.BrewsLocalDataSource
+import ru.vik.spindel.core.database.api.DevicesLocalDataSource
+import ru.vik.spindel.core.database.api.MetricsLocalDataSource
 
 @Module
 @InstallIn(SingletonComponent::class)
 interface FakeDatabaseModule {
     @Binds
     @Singleton
-    fun bindBrewLocalDataSource(impl: BrewLocalDataSourceFake): BrewLocalDataSource
+    fun bindBrewsLocalDataSource(impl: BrewsLocalDataSourceFake): BrewsLocalDataSource
 
     @Binds
     @Singleton
-    fun bindDeviceLocalDataSource(impl: DeviceLocalDataSourceFake): DeviceLocalDataSource
+    fun bindDevicesLocalDataSource(impl: DevicesLocalDataSourceFake): DevicesLocalDataSource
 
     @Binds
     @Singleton
-    fun bindMetricLocalDataSource(impl: MetricLocalDataSourceFake): MetricLocalDataSource
+    fun bindMetricsLocalDataSource(impl: MetricsLocalDataSourceFake): MetricsLocalDataSource
 }

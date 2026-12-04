@@ -5,11 +5,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import ru.vik.spindel.core.brews.api.Brew
 import ru.vik.spindel.core.brews.api.BrewRepository
-import ru.vik.spindel.core.database.api.BrewLocalDataSource
+import ru.vik.spindel.core.database.api.BrewsLocalDataSource
 import ru.vik.spindel.core.network.api.BrewsRemoteDataSource
 
 class BrewRepositoryImpl @Inject constructor(
-    private val brewsLocalDs: BrewLocalDataSource,
+    private val brewsLocalDs: BrewsLocalDataSource,
     private val brewsRemoteDs: BrewsRemoteDataSource,
 ) : BrewRepository {
     override fun observeBrews(): Flow<List<Brew>> = brewsLocalDs.observeBrews()

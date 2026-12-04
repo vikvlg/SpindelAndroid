@@ -9,8 +9,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import ru.vik.spindel.core.database.api.BrewLocalDataSource
-import ru.vik.spindel.core.database.api.MetricLocalDataSource
+import ru.vik.spindel.core.database.api.BrewsLocalDataSource
+import ru.vik.spindel.core.database.api.MetricsLocalDataSource
 import ru.vik.spindel.core.metrics.api.BrewMetricCount
 import ru.vik.spindel.core.metrics.api.Metric
 import ru.vik.spindel.core.metrics.testdata.generateFermentationMetrics
@@ -18,9 +18,9 @@ import ru.vik.spindel.core.metrics.testdata.generateTrashMetrics
 import java.time.LocalDateTime
 import kotlin.random.Random
 
-class MetricLocalDataSourceFake @Inject constructor(
-    private val brewDs: BrewLocalDataSource
-) : MetricLocalDataSource {
+class MetricsLocalDataSourceFake @Inject constructor(
+    private val brewsDs: BrewsLocalDataSource
+) : MetricsLocalDataSource {
     private var metricKey: Long = 0
     private val metricsState: MutableMap<Long?, MutableStateFlow<List<Metric>>> = mutableMapOf() //MutableStateFlow<List<Metric>>(brewList)
     private val mutex = Mutex()
@@ -34,7 +34,7 @@ class MetricLocalDataSourceFake @Inject constructor(
 
         val state = mutex.withLock {
             metricsState[brewId] ?: run {
-                val brew = if (brewId == null) null else brewDs.getBrew(brewId)
+                val brew = if (brewId == null) null else brewsDs.getBrew(brewId)
                 addNewMetrics(brewId, brew?.date)
             }
         }
@@ -46,7 +46,7 @@ class MetricLocalDataSourceFake @Inject constructor(
     }
 
     override fun observeCountsByBrew(): Flow<List<BrewMetricCount>> {
-        return brewDs.observeBrews()
+        return brewsDs.observeBrews()
             .onStart { simulateDbDelay() }
             .map { list ->
                 list.map { brew ->

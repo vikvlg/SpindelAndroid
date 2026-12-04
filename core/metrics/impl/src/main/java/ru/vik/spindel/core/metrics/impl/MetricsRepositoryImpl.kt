@@ -2,14 +2,14 @@ package ru.vik.spindel.core.metrics.impl
 
 import jakarta.inject.Inject
 import kotlinx.coroutines.flow.Flow
-import ru.vik.spindel.core.database.api.MetricLocalDataSource
+import ru.vik.spindel.core.database.api.MetricsLocalDataSource
 import ru.vik.spindel.core.metrics.api.BrewMetricCount
 import ru.vik.spindel.core.metrics.api.Metric
 import ru.vik.spindel.core.metrics.api.MetricsRepository
 import ru.vik.spindel.core.network.api.MetricsRemoteDataSource
 
 class MetricsRepositoryImpl @Inject constructor(
-    private val metricsLocalDs: MetricLocalDataSource,
+    private val metricsLocalDs: MetricsLocalDataSource,
     private val metricsRemoteDs: MetricsRemoteDataSource
 ) : MetricsRepository {
     override fun observeMetrics(brewId: Long?): Flow<List<Metric>> = metricsLocalDs.observeMetrics(brewId)
