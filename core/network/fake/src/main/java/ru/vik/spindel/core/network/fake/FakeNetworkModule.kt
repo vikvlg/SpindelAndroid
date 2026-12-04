@@ -4,7 +4,9 @@ import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
-import ru.vik.spindel.core.network.api.NetworkRepository
+import ru.vik.spindel.core.network.api.BrewsRemoteDataSource
+import ru.vik.spindel.core.network.api.DevicesRemoteDataSource
+import ru.vik.spindel.core.network.api.MetricsRemoteDataSource
 import javax.inject.Singleton
 
 @Module
@@ -12,5 +14,13 @@ import javax.inject.Singleton
 interface FakeNetworkModule {
     @Binds
     @Singleton
-    fun bindNetworkRepository(impl: FakeNetworkRepository): NetworkRepository
+    fun bindBrewsRemoteDataSource(impl: BrewsRemoteDataSourceFake): BrewsRemoteDataSource
+
+    @Binds
+    @Singleton
+    fun bindDevicesRemoteDataSource(impl: DevicesRemoteDataSourceFake): DevicesRemoteDataSource
+
+    @Binds
+    @Singleton
+    fun bindMetricsRemoteDataSource(impl: MetricsRemoteDataSourceFake): MetricsRemoteDataSource
 }
