@@ -8,9 +8,9 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import jakarta.inject.Singleton
-import ru.vik.spindel.core.database.api.BrewLocalDataSource
-import ru.vik.spindel.core.database.api.DeviceLocalDataSource
-import ru.vik.spindel.core.database.api.MetricLocalDataSource
+import ru.vik.spindel.core.database.api.BrewsLocalDataSource
+import ru.vik.spindel.core.database.api.DevicesLocalDataSource
+import ru.vik.spindel.core.database.api.MetricsLocalDataSource
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -34,13 +34,13 @@ internal object DatabaseModule {
 internal interface DatabaseBindsModule {
     @Singleton
     @Binds
-    fun bindBrewLocalDataSource(impl: BrewLocalDataSourceImpl): BrewLocalDataSource
+    fun bindBrewsLocalDataSource(impl: BrewsLocalDataSourceImpl): BrewsLocalDataSource
 
     @Singleton
     @Binds
-    fun bindDeviceLocalDataSource(impl: DeviceLocalDataSourceImpl): DeviceLocalDataSource
+    fun bindDevicesLocalDataSource(impl: DevicesLocalDataSourceImpl): DevicesLocalDataSource
 
     @Singleton
     @Binds
-    fun bindMetricLocalDataSource(impl: MetricLocalDataSourceImpl): MetricLocalDataSource
+    fun bindMetricsLocalDataSource(impl: MetricsLocalDataSourceImpl): MetricsLocalDataSource
 }

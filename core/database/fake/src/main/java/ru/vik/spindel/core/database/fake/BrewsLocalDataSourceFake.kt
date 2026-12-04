@@ -8,10 +8,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import ru.vik.spindel.core.brews.api.Brew
-import ru.vik.spindel.core.database.api.BrewLocalDataSource
+import ru.vik.spindel.core.database.api.BrewsLocalDataSource
 import java.time.LocalDateTime
 
-class BrewLocalDataSourceFake : BrewLocalDataSource {
+class BrewsLocalDataSourceFake : BrewsLocalDataSource {
     private var brewKey: Long = 0
     private val brewList: MutableList<Brew> = mutableListOf(
         Brew(++brewKey, "Рождественский грог", LocalDateTime.of(2026, 1, 7, 12, 0, 0), false),
