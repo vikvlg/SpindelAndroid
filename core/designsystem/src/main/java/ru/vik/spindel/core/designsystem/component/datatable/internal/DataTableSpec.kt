@@ -1,6 +1,7 @@
 package ru.vik.spindel.core.designsystem.component.datatable.internal
 
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -33,6 +34,8 @@ internal data class DataTableSpec<T> private constructor(
         val gridLineThickness: Dp,
         val headerTextStyle: TextStyle,
         val cellTextStyle: TextStyle,
+        val startAnchor: Painter,
+        val finishAnchor: Painter,
     )
 
     /** Обработчики событий. **/
@@ -72,6 +75,8 @@ internal data class DataTableSpec<T> private constructor(
             gridLineThickness: Dp,
             headerTextStyle: TextStyle,
             cellTextStyle: TextStyle,
+            startAnchor: Painter,
+            finishAnchor: Painter,
         ): Builder<T> {
             _styling = StylingSpec(
                 colors = colors,
@@ -79,6 +84,8 @@ internal data class DataTableSpec<T> private constructor(
                 gridLineThickness = gridLineThickness,
                 headerTextStyle = headerTextStyle,
                 cellTextStyle = cellTextStyle,
+                startAnchor = startAnchor,
+                finishAnchor = finishAnchor,
             )
             return this
         }

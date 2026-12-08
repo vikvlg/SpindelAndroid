@@ -12,6 +12,7 @@ data class DataTableLayout(
     val fixedRowHeader: Boolean,
     val headerHeight: Dp,
     val rowHeight: Dp,
+    val anchorSize: Dp,
     val cellPadding: PaddingValues,
     val headerVerticalAlign: Alignment.Vertical,
     val cellVerticalAlign: Alignment.Vertical,
