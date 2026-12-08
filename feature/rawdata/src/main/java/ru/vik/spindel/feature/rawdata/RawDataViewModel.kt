@@ -35,6 +35,9 @@ class RawDataViewModel @Inject constructor(
         when (intent) {
             is RawDataIntent.ChangeRowSelected -> onRowChangeSelected(intent.id)
             is RawDataIntent.SelectBrew -> onSelectBrew(intent.selection)
+            is RawDataIntent.EnterRangeSelectionMode -> onEnterRangeSelectionMode(intent.index, intent.anchorSelected)
+            is RawDataIntent.UpdateRangeLast -> onUpdateRangeLast(intent.index)
+            is RawDataIntent.ExitRangeMode -> onExitRangeMode(intent.cancel)
         }
     }
 
@@ -54,9 +57,62 @@ class RawDataViewModel @Inject constructor(
         }
     }
 
-    /** Изменение выделения элемента таблицы. **/
+    /** Изменение выделения элемента таблицы (построчное переключение). **/
     private fun onRowChangeSelected(id: Long) {
         _uiState.update { it.toggledRowSelection(id) }
+    }
+
+    /** Переход в режим выделения строк по диапазону. */
+    private fun onEnterRangeSelectionMode(index: Int, anchorSelected: Boolean) {
+        _uiState.update { state ->
+            state.copy(
+                rangeSelection = RangeSelectionState.Active(
+                    anchorIndex = index,
+                    anchorSelected = anchorSelected,
+                )
+            )
+        }
+    }
+
+    /** Расширение диапазона последней выбранной строкой (пока режим активен). */
+    private fun onUpdateRangeLast(index: Int) {
+        _uiState.update { state ->
+            val current = state.rangeSelection
+            if (current !is RangeSelectionState.Active) return@update state
+            state.copy(
+                rangeSelection = current.copy(lastIndex = index)
+            )
+        }
+    }
+
+    /** Выход из режима выделения по диапазону. */
+    private fun onExitRangeMode(cancel: Boolean) {
+        _uiState.update { state ->
+            val current = state.rangeSelection
+            if (current !is RangeSelectionState.Active) return@update state
+            if (cancel) {
+                // Отмена: просто сбрасываем диапазон и выходим из режима.
+                state.copy(rangeSelection = RangeSelectionState.NotActive)
+            } else {
+                // Подтверждение: применяем диапазон к selectedKeys.
+                // Диапазон задан индексами строк (Int), а selected хранит Long-идентификаторы.
+                // Сопоставляем индекс строки с её id через текущий список метрик.
+                val rangeIds = current.selectRange.mapNotNull { index ->
+                    state.metrics.list.getOrNull(index)?.id
+                }.toSet()
+                val newSelected = if (current.anchorSelected) {
+                    // Строка-якорь была выделена: убираем выделение диапазона.
+                    state.metrics.selected - rangeIds
+                } else {
+                    // Строка-якорь не была выделена: добавляем выделение диапазона.
+                    state.metrics.selected + rangeIds
+                }
+                state.copy(
+                    metrics = state.metrics.copy(selected = newSelected),
+                    rangeSelection = RangeSelectionState.NotActive,
+                )
+            }
+        }
     }
 
     /** Очистка списка метрик, когда варка не выбрана. **/

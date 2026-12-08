@@ -80,6 +80,34 @@ fun RawDataScreen(
     val columns = rememberMetricsColumns()
     var showBrewPicker by rememberSaveable { mutableStateOf(false) }
 
+    // Режим выделения строк по диапазону
+    val inRangeMode = state.rangeSelection.inRangeMode
+    val selectRange = state.rangeSelection.range
+
+    val onRowClick: (MetricUi) -> Unit = { metric ->
+        val intent = if (inRangeMode) {
+            // Режим выделения по диапазону
+            val index = state.metrics.list.indexOf(metric)
+            if (index >= 0)
+                RawDataIntent.UpdateRangeLast(index)
+            else
+                null
+        } else {
+            // Обычный режим
+            RawDataIntent.ChangeRowSelected(metric.id)
+        }
+        if (intent != null)
+            onIntent(intent)
+    }
+
+    val onRowLongClick: (MetricUi) -> Unit = { metric ->
+        val index = state.metrics.list.indexOf(metric)
+        if (index >= 0) {
+            val anchorSelected = metric.id in state.metrics.selected
+            onIntent(RawDataIntent.EnterRangeSelectionMode(index, anchorSelected))
+        }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -107,16 +135,18 @@ fun RawDataScreen(
                     modifier = Modifier.fillMaxSize(),
                     placeHolder = { TablePlaceHolder(state = state, onClick = { showBrewPicker = true }) },
                     selectedKeys = state.metrics.selected,
-                    selectRange = null, //IntRange(2, 4),
-                    onRowClick = { metric -> onIntent(RawDataIntent.ChangeRowSelected(metric.id)) },
+                    selectRange = selectRange,
+                    onRowClick = { metric -> onRowClick(metric) },
                     columns = columns,
                     tableState = tableState,
                     fixedColumnCount = 1,
                     //fixedRowHeader = false,
+                    onRowLongClick = { metric -> onRowLongClick(metric) },
                 )
                 BottomBar(
                     state = state,
                     tableState = tableState,
+                    onIntent = onIntent,
                     modifier = Modifier.align(Alignment.BottomCenter)
                 )
             }
@@ -185,6 +215,7 @@ private fun TablePlaceHolder(@StringRes strId: Int, onClick: (() -> Unit)? = nul
 private fun BottomBar(
     state: RawDataState,
     tableState: DataTableState,
+    onIntent: (intent: RawDataIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
@@ -199,29 +230,32 @@ private fun BottomBar(
             .height(LocalMinimumInteractiveComponentSize.current)
             .padding(horizontal = 16.dp),
     ) {
-        val rangedSelectCount = 0
-        FloatingRangedSelectionInfo(
-            visible = (rangedSelectCount > 0),
-            text = stringResource(R.string.rawdata_range_select_info, rangedSelectCount),
-            onConfirm = {
-            },
-            onCancel = {
-            },
-            modifier = Modifier.align(Alignment.Center),
-        )
-        FloatingSelectionInfo(
-            visible = state.metrics.selected.isNotEmpty(),
-            text = stringResource(R.string.rawdata_selection_info, state.metrics.selected.size),
-            onClick = {
-                // Перемещение между выделенными строками
-                scope.launch {
-                    tableState.animateScrollToNextMatchingRow(state.metrics.list) { metric ->
-                        metric.id in state.metrics.selected
+        if (state.rangeSelection.inRangeMode) {
+            FloatingRangedSelectionInfo(
+                text = stringResource(R.string.rawdata_range_select_info, state.rangeSelection.count),
+                onConfirm = {
+                    onIntent(RawDataIntent.ExitRangeMode(cancel = false))
+                },
+                onCancel = {
+                    onIntent(RawDataIntent.ExitRangeMode(cancel = true))
+                },
+                modifier = Modifier.align(Alignment.Center),
+            )
+        } else {
+            FloatingSelectionInfo(
+                visible = state.metrics.selected.isNotEmpty(),
+                text = stringResource(R.string.rawdata_selection_info, state.metrics.selected.size),
+                onClick = {
+                    // Перемещение между выделенными строками
+                    scope.launch {
+                        tableState.animateScrollToNextMatchingRow(state.metrics.list) { metric ->
+                            metric.id in state.metrics.selected
+                        }
                     }
-                }
-            },
-            modifier = Modifier.align(Alignment.Center),
-        )
+                },
+                modifier = Modifier.align(Alignment.Center),
+            )
+        }
         ScrollToTopButton(
             visible = showScrollToTop,
             onClick = { scope.launch { tableState.animateScrollToTop() } },
@@ -233,7 +267,6 @@ private fun BottomBar(
 /** Плашка с информацией о выделении строк таблицы по диапазону. **/
 @Composable
 private fun FloatingRangedSelectionInfo(
-    visible: Boolean,
     text: String,
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
@@ -243,7 +276,7 @@ private fun FloatingRangedSelectionInfo(
     val iconSize = 18.dp
 
     AnimatedVisibility(
-        visible = visible,
+        visible = true,
         modifier = modifier,
         enter = fadeIn(),
         exit = fadeOut(),
