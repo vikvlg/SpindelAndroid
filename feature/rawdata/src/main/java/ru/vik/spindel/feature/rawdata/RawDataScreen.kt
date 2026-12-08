@@ -4,9 +4,13 @@ import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,10 +19,22 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -91,6 +107,7 @@ fun RawDataScreen(
                     modifier = Modifier.fillMaxSize(),
                     placeHolder = { TablePlaceHolder(state = state, onClick = { showBrewPicker = true }) },
                     selectedKeys = state.metrics.selected,
+                    selectRange = null, //IntRange(2, 4),
                     onRowClick = { metric -> onIntent(RawDataIntent.ChangeRowSelected(metric.id)) },
                     columns = columns,
                     tableState = tableState,
@@ -182,6 +199,16 @@ private fun BottomBar(
             .height(LocalMinimumInteractiveComponentSize.current)
             .padding(horizontal = 16.dp),
     ) {
+        val rangedSelectCount = 0
+        FloatingRangedSelectionInfo(
+            visible = (rangedSelectCount > 0),
+            text = stringResource(R.string.rawdata_range_select_info, rangedSelectCount),
+            onConfirm = {
+            },
+            onCancel = {
+            },
+            modifier = Modifier.align(Alignment.Center),
+        )
         FloatingSelectionInfo(
             visible = state.metrics.selected.isNotEmpty(),
             text = stringResource(R.string.rawdata_selection_info, state.metrics.selected.size),
@@ -200,6 +227,75 @@ private fun BottomBar(
             onClick = { scope.launch { tableState.animateScrollToTop() } },
             modifier = Modifier.align(Alignment.CenterEnd),
         )
+    }
+}
+
+/** Плашка с информацией о выделении строк таблицы по диапазону. **/
+@Composable
+private fun FloatingRangedSelectionInfo(
+    visible: Boolean,
+    text: String,
+    onConfirm: () -> Unit,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val buttonSize = 36.dp
+    val iconSize = 18.dp
+
+    AnimatedVisibility(
+        visible = visible,
+        modifier = modifier,
+        enter = fadeIn(),
+        exit = fadeOut(),
+    ) {
+        Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            shadowElevation = 6.dp,
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(6.dp)
+            ) {
+                FilledTonalIconButton(
+                    onClick = onCancel,
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    ),
+                    modifier = Modifier.size(buttonSize),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = stringResource(R.string.rawdata_range_select_cancel_action),
+                        modifier = Modifier.size(iconSize)
+                    )
+                }
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+                Button(
+                    onClick = onConfirm,
+                    contentPadding = PaddingValues(horizontal = 8.dp),
+                    modifier = Modifier.height(buttonSize),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Check,
+                        contentDescription = stringResource(R.string.rawdata_range_select_confirm_action),
+                        modifier = Modifier.size(iconSize)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(R.string.rawdata_range_select_confirm_title),
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
+            }
+        }
     }
 }
 

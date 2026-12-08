@@ -4,6 +4,10 @@
 
     <string name="rawdata_selection_info">Выделено строк: %d</string>
     <string name="rawdata_selector_action">Дважды нажмите, чтобы выбрать варку</string>
+    <string name="rawdata_range_select_info">Выбрано: %d</string>
+    <string name="rawdata_range_select_cancel_action">Выйти из режима выбора по диапазону</string>
+    <string name="rawdata_range_select_confirm_action">Применить выбранный диапазон</string>
+    <string name="rawdata_range_select_confirm_title">Применить</string>
     <string name="rawdata_brew_picker_title">Выберите варку</string>
     <string name="rawdata_brew_picker_search">Поиск</string>
     <string name="rawdata_brew_picker_nothing_found">Ничего не найдено</string>
