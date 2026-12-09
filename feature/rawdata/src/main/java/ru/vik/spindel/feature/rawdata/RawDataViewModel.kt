@@ -81,12 +81,12 @@ class RawDataViewModel @Inject constructor(
         if (index < 0)
             return
 
-        val anchorSelected = metric.id in _uiState.value.metrics.selected
+        val expandSelection = metric.id !in _uiState.value.metrics.selected
         _uiState.update { state ->
             state.copy(
                 rangeSelection = RangeSelectionState.Active(
                     anchorIndex = index,
-                    anchorSelected = anchorSelected,
+                    expandSelection = expandSelection,
                 )
             )
         }
@@ -118,12 +118,12 @@ class RawDataViewModel @Inject constructor(
                 val rangeIds = current.selectRange.mapNotNull { index ->
                     state.metrics.list.getOrNull(index)?.id
                 }.toSet()
-                val newSelected = if (current.anchorSelected) {
-                    // Строка-якорь была выделена: убираем выделение диапазона.
-                    state.metrics.selected - rangeIds
-                } else {
+                val newSelected = if (current.expandSelection) {
                     // Строка-якорь не была выделена: добавляем выделение диапазона.
                     state.metrics.selected + rangeIds
+                } else {
+                    // Строка-якорь была выделена: убираем выделение диапазона.
+                    state.metrics.selected - rangeIds
                 }
                 state.copy(
                     metrics = state.metrics.copy(selected = newSelected),

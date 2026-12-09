@@ -10,4 +10,8 @@ sealed interface BrewSelection {
 
     /** Выбор конкретной варки. **/
     data class Brew(val brew: BrewUi) : BrewSelection
+
+    /** Проверяет выбрана ли целевая варка. **/
+    fun isSelected(target: BrewUi): Boolean =
+        this is Brew && this.brew.id == target.id
 }

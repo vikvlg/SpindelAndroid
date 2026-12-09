@@ -107,7 +107,7 @@ fun RawDataScreen(
             Box(Modifier.weight(1f)) {
                 // Определим цвет выделения по диапазону, если мы отменяем выделение, то за основу возьмем полупрозрачный selectedRowBackground.
                 var colors = DataTableDefaults.colors()
-                if (state.rangeSelection is RangeSelectionState.Active && state.rangeSelection.anchorSelected) {
+                if (state.rangeSelection is RangeSelectionState.Active && !state.rangeSelection.expandSelection) {
                     colors = colors.copy(rangeSelectedRowBackground = colors.selectedRowBackground.copy(alpha = RANGE_SELECTION_ALPHA))
                 }
 
@@ -159,8 +159,7 @@ private fun TablePlaceHolder(state: RawDataState, onClick: () -> Unit) {
     val strId = if (isNotSelected) {
         R.string.rawdata_table_initial
     } else if (state.metrics.isLoading) R.string.rawdata_table_loading else R.string.rawdata_table_empty
-    val onClick: (() -> Unit)? = if (isNotSelected) onClick else null
-    TablePlaceHolder(strId = strId, onClick = onClick)
+    TablePlaceHolder(strId = strId, onClick = if (isNotSelected) onClick else null)
 }
 
 /** Плейс-холдер таблицы. **/

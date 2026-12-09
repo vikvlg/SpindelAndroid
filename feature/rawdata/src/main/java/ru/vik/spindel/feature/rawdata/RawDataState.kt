@@ -20,8 +20,8 @@ sealed interface RangeSelectionState {
     data class Active(
         /** Индекс строки-якоря (первой строки диапазона). */
         val anchorIndex: Int,
-        /** Выделена ли строка-якорь в момент перехода в режим. */
-        val anchorSelected: Boolean,
+        /** Значение true - диапазон выделения расширяет выделение пользователя, false - убирает (снимает) выделение с ранее выделенных строк. */
+        val expandSelection: Boolean,
         /** Индекс конечной строки выделения. */
         val lastIndex: Int = anchorIndex,
     ) : RangeSelectionState {
