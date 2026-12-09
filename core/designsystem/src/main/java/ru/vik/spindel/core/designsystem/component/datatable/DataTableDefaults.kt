@@ -4,12 +4,17 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardDoubleArrowDown
+import androidx.compose.material.icons.filled.KeyboardDoubleArrowUp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -35,6 +40,7 @@ object DataTableDefaults {
 
     val HeaderHeight = 48.dp
     val RowHeight = 48.dp
+    val AnchorSize = 16.dp
     val CellPadding = PaddingValues(horizontal = 8.dp)
     val ScrollbarThickness = 4.dp
     val ScrollbarMinThumbLength = 24.dp
@@ -64,6 +70,8 @@ object DataTableDefaults {
         pinnedBackground: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
         rowBackground: Color = MaterialTheme.colorScheme.surface,
         selectedRowBackground: Color = MaterialTheme.colorScheme.secondaryContainer,
+        rangeSelectedRowBackground: Color = MaterialTheme.colorScheme.tertiaryContainer,
+        anchorColor: Color = MaterialTheme.colorScheme.onTertiaryContainer,
         headerContent: Color = MaterialTheme.colorScheme.onSurfaceVariant,
         pinnedCellContent: Color = MaterialTheme.colorScheme.onSurfaceVariant,
         unpinnedCellContent: Color = MaterialTheme.colorScheme.onSurface,
@@ -77,6 +85,8 @@ object DataTableDefaults {
         pinnedBackground = pinnedBackground,
         rowBackground = rowBackground,
         selectedRowBackground = selectedRowBackground,
+        rangeSelectedRowBackground = rangeSelectedRowBackground,
+        anchorColor = anchorColor,
         headerContent = headerContent,
         pinnedCellContent = pinnedCellContent,
         unpinnedCellContent = unpinnedCellContent,
@@ -93,11 +103,15 @@ object DataTableDefaults {
         gridLineThickness: Dp = GridLineThickness,
         headerTextStyle: TextStyle = DataTableDefaults.headerTextStyle,
         cellTextStyle: TextStyle = DataTableDefaults.cellTextStyle,
+        startAnchor: Painter = rememberVectorPainter(image = Icons.Default.KeyboardDoubleArrowUp),
+        finishAnchor: Painter = rememberVectorPainter(image = Icons.Default.KeyboardDoubleArrowDown),
     ): DataTableStyling = DataTableStyling(
         gridLines = gridLines,
         gridLineThickness = gridLineThickness,
         headerTextStyle = headerTextStyle,
         cellTextStyle = cellTextStyle,
+        startAnchor = startAnchor,
+        finishAnchor = finishAnchor,
     )
 
     @Composable
@@ -105,6 +119,7 @@ object DataTableDefaults {
         fixedRowHeader: Boolean = true,
         headerHeight: Dp = HeaderHeight,
         rowHeight: Dp = RowHeight,
+        anchorSize: Dp = AnchorSize,
         cellPadding: PaddingValues = CellPadding,
         headerVerticalAlign: Alignment.Vertical = DataTableDefaults.headerVerticalAlign,
         cellVerticalAlign: Alignment.Vertical = DataTableDefaults.cellVerticalAlign,
@@ -112,6 +127,7 @@ object DataTableDefaults {
         fixedRowHeader = fixedRowHeader,
         headerHeight = headerHeight,
         rowHeight = rowHeight,
+        anchorSize = anchorSize,
         cellPadding = cellPadding,
         headerVerticalAlign = headerVerticalAlign,
         cellVerticalAlign = cellVerticalAlign,

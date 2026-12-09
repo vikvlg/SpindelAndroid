@@ -4,9 +4,13 @@ import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,10 +19,22 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -42,11 +58,15 @@ import ru.vik.spindel.core.designsystem.ScreenPreviews
 import ru.vik.spindel.core.designsystem.component.ScrollToTopButton
 import ru.vik.spindel.core.designsystem.component.datatable.DataTable
 import ru.vik.spindel.core.designsystem.component.datatable.DataTableColumn
+import ru.vik.spindel.core.designsystem.component.datatable.DataTableDefaults
 import ru.vik.spindel.core.designsystem.component.datatable.DataTableState
 import ru.vik.spindel.core.designsystem.component.datatable.rememberDataTableState
 
 /** Количество строк таблицы для прокрутки, чтобы появилась кнопка "Наверх". **/
 internal const val SCROLL_TO_TOP_THRESHOLD = 10
+
+/** При режиме снятия выделения по диапазону, для выделения используем цвет [DataTableColors.selectedRowBackground] с заданной альфой. **/
+internal const val RANGE_SELECTION_ALPHA = 0.5f
 
 @Composable
 fun RawDataRoute(viewModel: RawDataViewModel = hiltViewModel()) {
@@ -85,21 +105,30 @@ fun RawDataScreen(
             modifier = Modifier.padding(innerPadding)
         ) {
             Box(Modifier.weight(1f)) {
+                // Определим цвет выделения по диапазону, если мы отменяем выделение, то за основу возьмем полупрозрачный selectedRowBackground.
+                var colors = DataTableDefaults.colors()
+                if (state.rangeSelection is RangeSelectionState.Active && !state.rangeSelection.expandSelection) {
+                    colors = colors.copy(rangeSelectedRowBackground = colors.selectedRowBackground.copy(alpha = RANGE_SELECTION_ALPHA))
+                }
+
                 DataTable(
+                    modifier = Modifier.fillMaxSize(),
                     items = state.metrics.list,
                     itemKey = { metric -> metric.id },
-                    modifier = Modifier.fillMaxSize(),
-                    placeHolder = { TablePlaceHolder(state = state, onClick = { showBrewPicker = true }) },
                     selectedKeys = state.metrics.selected,
-                    onRowClick = { metric -> onIntent(RawDataIntent.ChangeRowSelected(metric.id)) },
+                    selectRange = state.rangeSelection.range,
                     columns = columns,
-                    tableState = tableState,
                     fixedColumnCount = 1,
-                    //fixedRowHeader = false,
+                    onRowClick = { metric -> onIntent(RawDataIntent.RowClick(metric)) },
+                    onRowLongClick = { metric -> onIntent(RawDataIntent.RowLongClick(metric)) },
+                    placeHolder = { TablePlaceHolder(state = state, onClick = { showBrewPicker = true }) },
+                    tableState = tableState,
+                    colors = colors
                 )
                 BottomBar(
                     state = state,
                     tableState = tableState,
+                    onIntent = onIntent,
                     modifier = Modifier.align(Alignment.BottomCenter)
                 )
             }
@@ -130,8 +159,7 @@ private fun TablePlaceHolder(state: RawDataState, onClick: () -> Unit) {
     val strId = if (isNotSelected) {
         R.string.rawdata_table_initial
     } else if (state.metrics.isLoading) R.string.rawdata_table_loading else R.string.rawdata_table_empty
-    val onClick: (() -> Unit)? = if (isNotSelected) onClick else null
-    TablePlaceHolder(strId = strId, onClick = onClick)
+    TablePlaceHolder(strId = strId, onClick = if (isNotSelected) onClick else null)
 }
 
 /** Плейс-холдер таблицы. **/
@@ -168,6 +196,7 @@ private fun TablePlaceHolder(@StringRes strId: Int, onClick: (() -> Unit)? = nul
 private fun BottomBar(
     state: RawDataState,
     tableState: DataTableState,
+    onIntent: (intent: RawDataIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
@@ -182,24 +211,105 @@ private fun BottomBar(
             .height(LocalMinimumInteractiveComponentSize.current)
             .padding(horizontal = 16.dp),
     ) {
-        FloatingSelectionInfo(
-            visible = state.metrics.selected.isNotEmpty(),
-            text = stringResource(R.string.rawdata_selection_info, state.metrics.selected.size),
-            onClick = {
-                // Перемещение между выделенными строками
-                scope.launch {
-                    tableState.animateScrollToNextMatchingRow(state.metrics.list) { metric ->
-                        metric.id in state.metrics.selected
+        if (state.rangeSelection.inRangeMode) {
+            FloatingRangedSelectionInfo(
+                text = stringResource(R.string.rawdata_range_select_info, state.rangeSelection.count),
+                onConfirm = {
+                    onIntent(RawDataIntent.ExitRangeMode(cancel = false))
+                },
+                onCancel = {
+                    onIntent(RawDataIntent.ExitRangeMode(cancel = true))
+                },
+                modifier = Modifier.align(Alignment.Center),
+            )
+        } else {
+            FloatingSelectionInfo(
+                visible = state.metrics.selected.isNotEmpty(),
+                text = stringResource(R.string.rawdata_selection_info, state.metrics.selected.size),
+                onClick = {
+                    // Перемещение между выделенными строками
+                    scope.launch {
+                        tableState.animateScrollToNextMatchingRow(state.metrics.list) { metric ->
+                            metric.id in state.metrics.selected
+                        }
                     }
-                }
-            },
-            modifier = Modifier.align(Alignment.Center),
-        )
+                },
+                modifier = Modifier.align(Alignment.Center),
+            )
+        }
         ScrollToTopButton(
             visible = showScrollToTop,
             onClick = { scope.launch { tableState.animateScrollToTop() } },
             modifier = Modifier.align(Alignment.CenterEnd),
         )
+    }
+}
+
+/** Плашка с информацией о выделении строк таблицы по диапазону. **/
+@Composable
+private fun FloatingRangedSelectionInfo(
+    text: String,
+    onConfirm: () -> Unit,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val buttonSize = 36.dp
+    val iconSize = 18.dp
+
+    AnimatedVisibility(
+        visible = true,
+        modifier = modifier,
+        enter = fadeIn(),
+        exit = fadeOut(),
+    ) {
+        Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            shadowElevation = 6.dp,
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(6.dp)
+            ) {
+                FilledTonalIconButton(
+                    onClick = onCancel,
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    ),
+                    modifier = Modifier.size(buttonSize),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = stringResource(R.string.rawdata_range_select_cancel_action),
+                        modifier = Modifier.size(iconSize)
+                    )
+                }
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+                Button(
+                    onClick = onConfirm,
+                    contentPadding = PaddingValues(horizontal = 8.dp),
+                    modifier = Modifier.height(buttonSize),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Check,
+                        contentDescription = stringResource(R.string.rawdata_range_select_confirm_action),
+                        modifier = Modifier.size(iconSize)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(R.string.rawdata_range_select_confirm_title),
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
+            }
+        }
     }
 }
 

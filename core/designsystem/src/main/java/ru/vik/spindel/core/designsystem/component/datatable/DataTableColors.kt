@@ -9,6 +9,8 @@ data class DataTableColors(
     val pinnedBackground: Color,
     val rowBackground: Color,
     val selectedRowBackground: Color,
+    val rangeSelectedRowBackground: Color,
+    val anchorColor: Color,
     val headerContent: Color,
     val pinnedCellContent: Color,
     val unpinnedCellContent: Color,

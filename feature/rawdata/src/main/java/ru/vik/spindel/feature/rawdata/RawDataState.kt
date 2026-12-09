@@ -1,12 +1,52 @@
 package ru.vik.spindel.feature.rawdata
 
 import ru.vik.spindel.core.designsystem.UiText
+import kotlin.math.max
+import kotlin.math.min
 
 data class RawDataState(
     val metrics: MetricsState = MetricsState(),
     val brewPicker: BrewPickerState = BrewPickerState(),
     val brewSelector: BrewSelectorState = BrewSelection.NotSelected.toSelectorState(),
+    val rangeSelection: RangeSelectionState = RangeSelectionState.NotActive,
 )
+
+/** Режим выделения строк таблицы по диапазону (MVI-состояние). */
+sealed interface RangeSelectionState {
+    /** Режим выделения по диапазону не активен. */
+    data object NotActive : RangeSelectionState
+
+    /** Режим выделения по диапазону активен. */
+    data class Active(
+        /** Индекс строки-якоря (первой строки диапазона). */
+        val anchorIndex: Int,
+        /** Значение true - диапазон выделения расширяет выделение пользователя, false - убирает (снимает) выделение с ранее выделенных строк. */
+        val expandSelection: Boolean,
+        /** Индекс конечной строки выделения. */
+        val lastIndex: Int = anchorIndex,
+    ) : RangeSelectionState {
+        /** Текущий диапазон строк (first всегда <= last). */
+        val selectRange: IntRange
+            get() {
+                return IntRange(min(anchorIndex, lastIndex), max(anchorIndex, lastIndex))
+            }
+    }
+}
+
+/** Флаг активности режима выделения по диапазону. **/
+val RangeSelectionState.inRangeMode: Boolean
+    get() = this is RangeSelectionState.Active
+
+/** Диапазон выделения. **/
+val RangeSelectionState.range: IntRange?
+    get() = (this as? RangeSelectionState.Active)?.selectRange
+
+/** Количество выбранных строк в диапазоне. **/
+val RangeSelectionState.count: Int
+    get() {
+        val range = range ?: return 0
+        return range.last - range.first + 1
+    }
 
 data class MetricsState(
     /** Флаг загрузки списка метрик. **/

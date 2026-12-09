@@ -19,7 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.overscroll
 import androidx.compose.foundation.withoutVisualEffect
 import androidx.compose.material3.Text
@@ -34,14 +34,21 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import ru.vik.spindel.core.designsystem.R
+import ru.vik.spindel.core.designsystem.component.datatable.internal.Anchor
 import ru.vik.spindel.core.designsystem.component.datatable.internal.DataTableSpec
 import ru.vik.spindel.core.designsystem.component.datatable.internal.ResolvedColumn
+import ru.vik.spindel.core.designsystem.component.datatable.internal.RowAnchor
+import ru.vik.spindel.core.designsystem.component.datatable.internal.RowSelected
 import kotlin.math.max
 
 @Composable
@@ -50,6 +57,7 @@ fun <T> DataTable(
     items: List<T>,
     itemKey: (T) -> Any,
     selectedKeys: Set<Any> = emptySet(),
+    selectRange: IntRange? = null,
     columns: List<DataTableColumn<T>>,
     fixedColumnCount: Int = 0,
     onRowClick: GestureCallback<T>? = null,
@@ -86,6 +94,8 @@ fun <T> DataTable(
                     gridLineThickness = styling.gridLineThickness,
                     headerTextStyle = styling.headerTextStyle,
                     cellTextStyle = styling.cellTextStyle,
+                    startAnchor = styling.startAnchor,
+                    finishAnchor = styling.finishAnchor,
                 )
                 .callbacks(
                     onRowClick = onRowClick,
@@ -137,8 +147,26 @@ fun <T> DataTable(
             } else {
                 LazyColumn(state = tableState.listState) {
                     flexedHeader(spec)
-                    items(items = items, key = itemKey) { item ->
-                        spec.Row(item, selectedKeys.contains(itemKey(item)))
+                    itemsIndexed(items = items, key = { _, item -> itemKey(item) }) { index, item ->
+
+                        val inRange = selectRange != null && selectRange.contains(index)
+                        val selected = when {
+                            inRange -> RowSelected.Ranged
+                            selectedKeys.contains(itemKey(item)) -> RowSelected.Selected
+                            else -> RowSelected.NoSelected
+                        }
+                        val anchor = when (index) {
+                            selectRange?.first if index == selectRange.last -> RowAnchor.Booth
+                            selectRange?.first -> RowAnchor.First
+                            selectRange?.last -> RowAnchor.Last
+                            else -> RowAnchor.NoAnchor
+                        }
+
+                        spec.Row(
+                            row = item,
+                            rowSelected = selected,
+                            rowAnchor = anchor,
+                        )
                     }
                 }
             }
@@ -211,8 +239,15 @@ private fun <T> DataTableSpec<T>.HeaderCell(
 @Composable
 private fun <T> DataTableSpec<T>.Row(
     row: T,
-    isSelected: Boolean,
+    rowSelected: RowSelected,
+    rowAnchor: RowAnchor,
 ) {
+    val rowBackground = when (rowSelected) {
+        RowSelected.NoSelected -> styling.colors.rowBackground
+        RowSelected.Ranged -> styling.colors.rangeSelectedRowBackground
+        RowSelected.Selected -> styling.colors.selectedRowBackground
+    }
+
     val clickModifier =
         if (callbacks.onRowClick != null || callbacks.onRowLongClick != null) {
             Modifier.combinedClickable(
@@ -226,10 +261,11 @@ private fun <T> DataTableSpec<T>.Row(
 
     Row(modifier = Modifier
         .height(layout.rowHeight)
-        .background(if (isSelected) styling.colors.selectedRowBackground else styling.colors.rowBackground)
+        .background(rowBackground)
         .semantics(mergeDescendants = true) {
-            selected = isSelected
+            selected = rowSelected.isSelected
         }
+        .rowAnchor(rowAnchor, this)
         .then(clickModifier)
     ) {
         // Закрепленные столбцы, если они есть
@@ -307,6 +343,65 @@ private fun Modifier.rowGridLine(
         val y = size.height - stroke / 2
         drawLine(color, Offset(0f, y), Offset(size.width, y), stroke)
     }
+
+/** Рисует якорь на строке, если он нужен **/
+private fun <T> Modifier.rowAnchor(
+    anchor: RowAnchor,
+    spec: DataTableSpec<T>,
+): Modifier {
+    val color = spec.styling.colors.anchorColor
+    val anchorSize = spec.layout.anchorSize
+    val anchorList = mutableListOf<Anchor>()
+    if (anchor.isFirst)
+        anchorList.add(Anchor(
+            spec.styling.startAnchor,
+            color,
+            anchorSize,
+            spec.content.pinnedWidth - anchorSize / 2,
+            0.dp
+        ))
+    if (anchor.isLast)
+        anchorList.add(Anchor(
+            spec.styling.finishAnchor,
+            color,
+            anchorSize,
+            spec.content.pinnedWidth - anchorSize / 2,
+            spec.layout.rowHeight - anchorSize
+        ))
+
+    return this.rowAnchor(anchorList)
+}
+
+/** Рисует якорь на строке. **/
+private fun Modifier.rowAnchor(
+    anchorPainter: Painter,
+    color: Color,
+    anchorSize: Dp,
+    left: Dp,
+    top: Dp,
+): Modifier = rowAnchor(listOf(Anchor(anchorPainter, color, anchorSize, left, top)))
+
+/** Рисует несколько якорей на строке. **/
+private fun Modifier.rowAnchor(anchorList: List<Anchor>): Modifier =
+    if (anchorList.isEmpty())
+        this
+    else
+        zIndex(1f).drawWithContent {
+            drawContent()
+            anchorList.forEach { anchor ->
+                translate(
+                    left = anchor.left.coerceAtLeast(0.dp).toPx(),
+                    top = anchor.top.toPx(),
+                ) {
+                    with(anchor.anchorPainter) {
+                        draw(
+                            size = Size(anchor.anchorSize.toPx(), anchor.anchorSize.toPx()),
+                            colorFilter = ColorFilter.tint(anchor.color)
+                        )
+                    }
+                }
+            }
+        }
 
 /** Рисует правую линию ячейки. **/
 private fun Modifier.cellGridLine(

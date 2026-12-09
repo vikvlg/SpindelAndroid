@@ -222,7 +222,7 @@ private fun LazyListScope.brewSection(
             supporting = brew.dateText + " · " + stringResource(R.string.rawdata_metrics_count, brew.metricsCount),
 //            supporting = brew.dateText + " · " +
 //                    pluralStringResource(R.plurals.metrics_count, brew.metricsCount, brew.metricsCount),
-            selected = selection == BrewSelection.Brew(brew),
+            selected = selection.isSelected(brew),
             onClick = { onSelect(BrewSelection.Brew(brew)) },
         )
     }
