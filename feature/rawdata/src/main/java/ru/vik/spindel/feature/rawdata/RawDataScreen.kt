@@ -58,11 +58,15 @@ import ru.vik.spindel.core.designsystem.ScreenPreviews
 import ru.vik.spindel.core.designsystem.component.ScrollToTopButton
 import ru.vik.spindel.core.designsystem.component.datatable.DataTable
 import ru.vik.spindel.core.designsystem.component.datatable.DataTableColumn
+import ru.vik.spindel.core.designsystem.component.datatable.DataTableDefaults
 import ru.vik.spindel.core.designsystem.component.datatable.DataTableState
 import ru.vik.spindel.core.designsystem.component.datatable.rememberDataTableState
 
 /** Количество строк таблицы для прокрутки, чтобы появилась кнопка "Наверх". **/
 internal const val SCROLL_TO_TOP_THRESHOLD = 10
+
+/** При режиме снятия выделения по диапазону, для выделения используем цвет [DataTableColors.selectedRowBackground] с заданной альфой. **/
+internal const val RANGE_SELECTION_ALPHA = 0.5f
 
 @Composable
 fun RawDataRoute(viewModel: RawDataViewModel = hiltViewModel()) {
@@ -129,19 +133,25 @@ fun RawDataScreen(
             modifier = Modifier.padding(innerPadding)
         ) {
             Box(Modifier.weight(1f)) {
+                // Определим цвет выделения по диапазону, если мы отменяем выделение, то за основу возьмем полупрозрачный selectedRowBackground.
+                var colors = DataTableDefaults.colors()
+                if (state.rangeSelection is RangeSelectionState.Active && state.rangeSelection.anchorSelected) {
+                    colors = colors.copy(rangeSelectedRowBackground = colors.selectedRowBackground.copy(alpha = RANGE_SELECTION_ALPHA))
+                }
+
                 DataTable(
+                    modifier = Modifier.fillMaxSize(),
                     items = state.metrics.list,
                     itemKey = { metric -> metric.id },
-                    modifier = Modifier.fillMaxSize(),
-                    placeHolder = { TablePlaceHolder(state = state, onClick = { showBrewPicker = true }) },
                     selectedKeys = state.metrics.selected,
                     selectRange = selectRange,
-                    onRowClick = { metric -> onRowClick(metric) },
                     columns = columns,
-                    tableState = tableState,
                     fixedColumnCount = 1,
-                    //fixedRowHeader = false,
+                    onRowClick = { metric -> onRowClick(metric) },
                     onRowLongClick = { metric -> onRowLongClick(metric) },
+                    placeHolder = { TablePlaceHolder(state = state, onClick = { showBrewPicker = true }) },
+                    tableState = tableState,
+                    colors = colors
                 )
                 BottomBar(
                     state = state,
