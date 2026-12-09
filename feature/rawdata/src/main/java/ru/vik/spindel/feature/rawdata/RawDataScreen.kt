@@ -84,34 +84,6 @@ fun RawDataScreen(
     val columns = rememberMetricsColumns()
     var showBrewPicker by rememberSaveable { mutableStateOf(false) }
 
-    // Режим выделения строк по диапазону
-    val inRangeMode = state.rangeSelection.inRangeMode
-    val selectRange = state.rangeSelection.range
-
-    val onRowClick: (MetricUi) -> Unit = { metric ->
-        val intent = if (inRangeMode) {
-            // Режим выделения по диапазону
-            val index = state.metrics.list.indexOf(metric)
-            if (index >= 0)
-                RawDataIntent.UpdateRangeLast(index)
-            else
-                null
-        } else {
-            // Обычный режим
-            RawDataIntent.ChangeRowSelected(metric.id)
-        }
-        if (intent != null)
-            onIntent(intent)
-    }
-
-    val onRowLongClick: (MetricUi) -> Unit = { metric ->
-        val index = state.metrics.list.indexOf(metric)
-        if (index >= 0) {
-            val anchorSelected = metric.id in state.metrics.selected
-            onIntent(RawDataIntent.EnterRangeSelectionMode(index, anchorSelected))
-        }
-    }
-
     Scaffold(
         topBar = {
             TopAppBar(
@@ -144,11 +116,11 @@ fun RawDataScreen(
                     items = state.metrics.list,
                     itemKey = { metric -> metric.id },
                     selectedKeys = state.metrics.selected,
-                    selectRange = selectRange,
+                    selectRange = state.rangeSelection.range,
                     columns = columns,
                     fixedColumnCount = 1,
-                    onRowClick = { metric -> onRowClick(metric) },
-                    onRowLongClick = { metric -> onRowLongClick(metric) },
+                    onRowClick = { metric -> onIntent(RawDataIntent.RowClick(metric)) },
+                    onRowLongClick = { metric -> onIntent(RawDataIntent.RowLongClick(metric)) },
                     placeHolder = { TablePlaceHolder(state = state, onClick = { showBrewPicker = true }) },
                     tableState = tableState,
                     colors = colors

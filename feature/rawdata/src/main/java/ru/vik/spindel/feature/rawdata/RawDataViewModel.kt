@@ -33,10 +33,9 @@ class RawDataViewModel @Inject constructor(
     /** Обработчик действий пользователя. **/
     fun handleIntent(intent: RawDataIntent) {
         when (intent) {
-            is RawDataIntent.ChangeRowSelected -> onRowChangeSelected(intent.id)
+            is RawDataIntent.RowClick -> onRowClick(intent.metric)
             is RawDataIntent.SelectBrew -> onSelectBrew(intent.selection)
-            is RawDataIntent.EnterRangeSelectionMode -> onEnterRangeSelectionMode(intent.index, intent.anchorSelected)
-            is RawDataIntent.UpdateRangeLast -> onUpdateRangeLast(intent.index)
+            is RawDataIntent.RowLongClick -> onEnterRangeSelectionMode(intent.metric)
             is RawDataIntent.ExitRangeMode -> onExitRangeMode(intent.cancel)
         }
     }
@@ -57,13 +56,32 @@ class RawDataViewModel @Inject constructor(
         }
     }
 
+    /** Обработка клика по строке. **/
+    private fun onRowClick(metric: MetricUi) {
+        val inRangeMode = _uiState.value.rangeSelection.inRangeMode
+        if (inRangeMode) {
+            // Режим выделения по диапазону
+            val index = _uiState.value.metrics.list.indexOf(metric)
+            if (index >= 0)
+                onUpdateRangeLast(index)
+        } else {
+            // Обычный режим
+            onRowChangeSelected(metric.id)
+        }
+    }
+
     /** Изменение выделения элемента таблицы (построчное переключение). **/
     private fun onRowChangeSelected(id: Long) {
         _uiState.update { it.toggledRowSelection(id) }
     }
 
     /** Переход в режим выделения строк по диапазону. */
-    private fun onEnterRangeSelectionMode(index: Int, anchorSelected: Boolean) {
+    private fun onEnterRangeSelectionMode(metric: MetricUi) {
+        val index = _uiState.value.metrics.list.indexOf(metric)
+        if (index < 0)
+            return
+
+        val anchorSelected = metric.id in _uiState.value.metrics.selected
         _uiState.update { state ->
             state.copy(
                 rangeSelection = RangeSelectionState.Active(

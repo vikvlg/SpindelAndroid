@@ -1,9 +1,10 @@
 package ru.vik.spindel.feature.rawdata
 
 sealed interface RawDataIntent {
-    data class ChangeRowSelected(val id: Long) : RawDataIntent
+    /** Клик по строке: одиночное выделение или изменение диапазона выделения. **/
+    data class RowClick(val metric: MetricUi) : RawDataIntent
     data class SelectBrew(val selection: BrewSelection) : RawDataIntent
-    data class EnterRangeSelectionMode(val index: Int, val anchorSelected: Boolean) : RawDataIntent
-    data class UpdateRangeLast(val index: Int) : RawDataIntent
+    /** Долгий клик по строке: вход в режим выбора по диапазону. **/
+    data class RowLongClick(val metric: MetricUi) : RawDataIntent
     data class ExitRangeMode(val cancel: Boolean) : RawDataIntent
 }
