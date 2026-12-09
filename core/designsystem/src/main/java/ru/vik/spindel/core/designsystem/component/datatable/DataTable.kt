@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import ru.vik.spindel.core.designsystem.R
+import ru.vik.spindel.core.designsystem.component.datatable.internal.Anchor
 import ru.vik.spindel.core.designsystem.component.datatable.internal.DataTableSpec
 import ru.vik.spindel.core.designsystem.component.datatable.internal.ResolvedColumn
 import ru.vik.spindel.core.designsystem.component.datatable.internal.RowAnchor
@@ -155,6 +156,7 @@ fun <T> DataTable(
                             else -> RowSelected.NoSelected
                         }
                         val anchor = when (index) {
+                            selectRange?.first if index == selectRange.last -> RowAnchor.Booth
                             selectRange?.first -> RowAnchor.First
                             selectRange?.last -> RowAnchor.Last
                             else -> RowAnchor.NoAnchor
@@ -346,12 +348,29 @@ private fun Modifier.rowGridLine(
 private fun <T> Modifier.rowAnchor(
     anchor: RowAnchor,
     spec: DataTableSpec<T>,
-): Modifier =
-    when (anchor) {
-        RowAnchor.NoAnchor -> this
-        RowAnchor.First -> this.rowAnchor(spec.styling.startAnchor, spec.styling.colors.anchorColor, spec.layout.anchorSize, spec.content.pinnedWidth - spec.layout.anchorSize / 2, 0.dp)
-        RowAnchor.Last -> this.rowAnchor(spec.styling.finishAnchor, spec.styling.colors.anchorColor, spec.layout.anchorSize, spec.content.pinnedWidth - spec.layout.anchorSize / 2, spec.layout.rowHeight - spec.layout.anchorSize)
-    }
+): Modifier {
+    val color = spec.styling.colors.anchorColor
+    val anchorSize = spec.layout.anchorSize
+    val anchorList = mutableListOf<Anchor>()
+    if (anchor.isFirst)
+        anchorList.add(Anchor(
+            spec.styling.startAnchor,
+            color,
+            anchorSize,
+            spec.content.pinnedWidth - anchorSize / 2,
+            0.dp
+        ))
+    if (anchor.isLast)
+        anchorList.add(Anchor(
+            spec.styling.finishAnchor,
+            color,
+            anchorSize,
+            spec.content.pinnedWidth - anchorSize / 2,
+            spec.layout.rowHeight - anchorSize
+        ))
+
+    return this.rowAnchor(anchorList)
+}
 
 /** Рисует якорь на строке. **/
 private fun Modifier.rowAnchor(
@@ -360,21 +379,29 @@ private fun Modifier.rowAnchor(
     anchorSize: Dp,
     left: Dp,
     top: Dp,
-): Modifier =
-    zIndex(1f).drawWithContent {
-        drawContent()
-        translate(
-            left = left.coerceAtLeast(0.dp).toPx(),
-            top = top.toPx(),
-        ) {
-            with(anchorPainter) {
-                draw(
-                    size = Size(anchorSize.toPx(), anchorSize.toPx()),
-                    colorFilter = ColorFilter.tint(color)
-                )
+): Modifier = rowAnchor(listOf(Anchor(anchorPainter, color, anchorSize, left, top)))
+
+/** Рисует несколько якорей на строке. **/
+private fun Modifier.rowAnchor(anchorList: List<Anchor>): Modifier =
+    if (anchorList.isEmpty())
+        this
+    else
+        zIndex(1f).drawWithContent {
+            drawContent()
+            anchorList.forEach { anchor ->
+                translate(
+                    left = anchor.left.coerceAtLeast(0.dp).toPx(),
+                    top = anchor.top.toPx(),
+                ) {
+                    with(anchor.anchorPainter) {
+                        draw(
+                            size = Size(anchor.anchorSize.toPx(), anchor.anchorSize.toPx()),
+                            colorFilter = ColorFilter.tint(anchor.color)
+                        )
+                    }
+                }
             }
         }
-    }
 
 /** Рисует правую линию ячейки. **/
 private fun Modifier.cellGridLine(
