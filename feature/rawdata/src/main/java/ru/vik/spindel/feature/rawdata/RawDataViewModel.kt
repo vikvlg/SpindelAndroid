@@ -61,7 +61,7 @@ class RawDataViewModel @Inject constructor(
         val inRangeMode = _uiState.value.rangeSelection.inRangeMode
         if (inRangeMode) {
             // Режим выделения по диапазону
-            val index = _uiState.value.metrics.list.indexOf(metric)
+            val index = metricIndexOf(metric)
             if (index >= 0)
                 onUpdateRangeLast(index)
         } else {
@@ -72,12 +72,14 @@ class RawDataViewModel @Inject constructor(
 
     /** Изменение выделения элемента таблицы (построчное переключение). **/
     private fun onRowChangeSelected(id: Long) {
+        if (!isExistMetric(id))
+            return
         _uiState.update { it.toggledRowSelection(id) }
     }
 
     /** Переход в режим выделения строк по диапазону. */
     private fun onEnterRangeSelectionMode(metric: MetricUi) {
-        val index = _uiState.value.metrics.list.indexOf(metric)
+        val index = metricIndexOf(metric)
         if (index < 0)
             return
 
@@ -198,6 +200,15 @@ class RawDataViewModel @Inject constructor(
                 }
         }
     }
+
+    /** Возвращает индекс метрики в [UI-состоянии][_uiState]. **/
+    private fun metricIndexOf(metricId: Long) = _uiState.value.metrics.list.indexOfFirst { it.id == metricId }
+
+    /** Возвращает индекс метрики в [UI-состоянии][_uiState]. **/
+    private fun metricIndexOf(metric: MetricUi) = metricIndexOf(metric.id)
+
+    /** Проверяет наличие метрики в [UI-состоянии][_uiState]. **/
+    private fun isExistMetric(metricId: Long): Boolean = (metricIndexOf(metricId) >= 0)
 }
 
 /** Изменяет выделение строки таблицы. **/
