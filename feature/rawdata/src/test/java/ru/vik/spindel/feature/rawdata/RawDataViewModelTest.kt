@@ -450,6 +450,62 @@ class RawDataViewModelTest {
             // Assert
             assertEquals(setOf(1L, 2L, 3L), sut.uiState.value.metrics.selected)
         }
+
+        /**
+         * Проверяет клик по неизвестной метрике внутри режима диапазона:
+         * - Дано: активен режим диапазона с якорем на первой строке.
+         * - Когда: RowClick с метрикой, которой нет в списке (index = -1).
+         * - Ожидаем: границы диапазона не изменились, исключений нет.
+         */
+        @Test
+        @DisplayName("Игнорирует клик по неизвестной метрике в режиме диапазона")
+        fun shouldIgnoreRowClickOnUnknownMetricInRangeMode() = runTest(testDispatcher) {
+            // Arrange
+            sut = createSutWithMetrics(metric1, metric2, metric3)
+            sut.handleIntent(RawDataIntent.RowLongClick(metric1.toMetricUi()))
+
+            // Act
+            sut.handleIntent(RawDataIntent.RowClick(unknownMetric))
+
+            // Assert
+            val rangeSelection = assertIsRangeActive(sut.uiState.value.rangeSelection)
+            assertEquals(rangeSelection.anchorIndex, rangeSelection.lastIndex)
+            assertEquals(emptySet<Long>(), sut.uiState.value.metrics.selected)
+        }
+
+        /**
+         * Проверяет подтверждение диапазона с устаревшими индексами:
+         * - Дано: активен режим диапазона с якорем на последней строке (index = 2),
+         *   затем источник данных выдал пустой список метрик (индексы устарели).
+         * - Когда: ExitRangeMode(cancel = false).
+         * - Ожидаем: выходящие за границы индексы отбрасываются (getOrNull = null),
+         *   режим сброшен, выделение не изменилось, исключений нет.
+         */
+        @Test
+        @DisplayName("Отбрасывает индексы диапазона, выходящие за границы обновлённого списка")
+        fun shouldDropRangeIndexesOutOfBoundsAfterListShrink() = runTest(testDispatcher) {
+            // Arrange
+            val metricsFlow = MutableStateFlow<List<Metric>>(emptyList())
+            every { metricsRepository.observeMetrics(brew.id) } returns metricsFlow
+            coEvery { metricsRepository.refreshMetrics(brew.id) } coAnswers {
+                metricsFlow.value = listOf(metric1, metric2, metric3)
+                Result.success(Unit)
+            }
+            sut = RawDataViewModel(metricsRepository, brewListUseCase)
+            sut.handleIntent(RawDataIntent.SelectBrew(BrewSelection.Brew(brew)))
+            assertEquals(3, sut.uiState.value.metrics.list.size)
+
+            sut.handleIntent(RawDataIntent.RowLongClick(metric3.toMetricUi()))
+            // Источник данных выдал пустой список: rangeSelection остался с устаревшими индексами.
+            metricsFlow.value = emptyList()
+
+            // Act
+            sut.handleIntent(RawDataIntent.ExitRangeMode(cancel = false))
+
+            // Assert
+            assertEquals(RangeSelectionState.NotActive, sut.uiState.value.rangeSelection)
+            assertEquals(emptySet<Long>(), sut.uiState.value.metrics.selected)
+        }
     }
 
     @Nested
