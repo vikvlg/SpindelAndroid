@@ -6,7 +6,9 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import jakarta.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -14,6 +16,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import ru.vik.spindel.core.designsystem.UiText
 import ru.vik.spindel.core.metrics.api.Metric
 import ru.vik.spindel.core.metrics.api.MetricsRepository
 
@@ -25,6 +28,11 @@ class RawDataViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(RawDataState())
     val uiState = _uiState.asStateFlow()
+
+    private val _effect = MutableSharedFlow<RawDataEffect>()
+
+    /** Одноразовые побочные эффекты экрана (например, показ ошибки). **/
+    val effect = _effect.asSharedFlow()
 
     init {
         observeBrewList()
@@ -156,6 +164,7 @@ class RawDataViewModel @Inject constructor(
             val refreshResult = outcome.getOrNull()
             if (outcome.isFailure || refreshResult?.isFailure == true) {
                 _uiState.update { it.stopMetricsLoading() }
+                _effect.emit(RawDataEffect.ShowError(UiText.StringResource(R.string.rawdata_error_metrics_refresh)))
             }
         }
     }
@@ -179,6 +188,7 @@ class RawDataViewModel @Inject constructor(
                 throw e
             } catch (_: Exception) {
                 // Ошибка источника данных: оставляем текущее состояние, не роняя экран.
+                _effect.emit(RawDataEffect.ShowError(UiText.StringResource(R.string.rawdata_error_brews_load)))
             }
         }
     }
@@ -212,6 +222,7 @@ class RawDataViewModel @Inject constructor(
                             // Ошибка источника данных: показываем пустой список,
                             // чтобы не оставить экран с устаревшими или зависшими данными.
                             send(emptyList())
+                            _effect.emit(RawDataEffect.ShowError(UiText.StringResource(R.string.rawdata_error_metrics_load)))
                         }
                     }
                 }

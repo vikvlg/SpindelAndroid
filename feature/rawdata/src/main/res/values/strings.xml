@@ -28,6 +28,9 @@
     <string name="rawdata_column_debug_text">Текст</string>
 
     <string name="rawdata_clear">Очистить поле поиска</string>
+    <string name="rawdata_error_brews_load">Не удалось загрузить список варок</string>
+    <string name="rawdata_error_metrics_load">Не удалось загрузить метрики</string>
+    <string name="rawdata_error_metrics_refresh">Не удалось обновить метрики</string>
     <string name="rawdata_metrics_count">Метрик: %d</string>
 
 </resources>
