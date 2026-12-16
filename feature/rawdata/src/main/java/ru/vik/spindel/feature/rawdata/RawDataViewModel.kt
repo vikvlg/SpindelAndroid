@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import jakarta.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -149,24 +150,36 @@ class RawDataViewModel @Inject constructor(
     private fun loadBrewMetrics(brew: BrewUi?) {
         viewModelScope.launch {
             _uiState.update { it.setMetricsIsLoading() }
-            metricsRepository.refreshMetrics(brew?.id)
+            // refreshMetrics может вернуть Result.failure либо бросить исключение -
+            // в обоих случаях снимаем флаг загрузки, иначе UI останется с вечным спиннером.
+            val outcome = runCatching { metricsRepository.refreshMetrics(brew?.id) }
+            val refreshResult = outcome.getOrNull()
+            if (outcome.isFailure || refreshResult?.isFailure == true) {
+                _uiState.update { it.stopMetricsLoading() }
+            }
         }
     }
 
     /** Отслеживает список варок. **/
     private fun observeBrewList() {
         viewModelScope.launch {
-            brewListUseCase()
-                .collect { (unassignedCount, brewUiList) ->
-                    _uiState.update { value ->
-                        value.copy(
-                            brewPicker = value.brewPicker.copy(
-                                brews = brewUiList,
-                                unassignedCount = unassignedCount
+            try {
+                brewListUseCase()
+                    .collect { (unassignedCount, brewUiList) ->
+                        _uiState.update { value ->
+                            value.copy(
+                                brewPicker = value.brewPicker.copy(
+                                    brews = brewUiList,
+                                    unassignedCount = unassignedCount
+                                )
                             )
-                        )
+                        }
                     }
-                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Ошибка источника данных: оставляем текущее состояние, не роняя экран.
+            }
         }
     }
 
@@ -189,8 +202,16 @@ class RawDataViewModel @Inject constructor(
                             is BrewSelection.Brew -> selection.brew.id
                         }
 
-                        metricsRepository.observeMetrics(brewId).collect { list ->
-                            send(list)
+                        try {
+                            metricsRepository.observeMetrics(brewId).collect { list ->
+                                send(list)
+                            }
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            // Ошибка источника данных: показываем пустой список,
+                            // чтобы не оставить экран с устаревшими или зависшими данными.
+                            send(emptyList())
                         }
                     }
                 }
@@ -236,6 +257,13 @@ private fun RawDataState.setMetricsIsLoading(): RawDataState = copy(
 private fun RawDataState.finalizeMetricsList(metricsUi: List<MetricUi>): RawDataState = copy(
     metrics = metrics.copy(
         list = metricsUi,
+        isLoading = false,
+    )
+)
+
+/** Снимает флаг загрузки без изменения списка (после сбоя обновления данных). **/
+private fun RawDataState.stopMetricsLoading(): RawDataState = copy(
+    metrics = metrics.copy(
         isLoading = false,
     )
 )
