@@ -8,6 +8,7 @@ import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -445,6 +446,134 @@ class RawDataViewModelTest {
 
             // Assert
             assertEquals(setOf(1L, 2L, 3L), sut.uiState.value.metrics.selected)
+        }
+    }
+
+    @Nested
+    inner class StabilityAndErrors {
+
+        /**
+         * Проверяет устойчивость к сбою источника списка варок:
+         * - Дано: поток observeBrews завершается исключением (например, БД закрыта).
+         * - Когда: создаётся ViewModel и подписывается на список варок.
+         * - Ожидаем: приложение не падает, состояние остаётся дефолтным.
+         */
+        @Test
+        @DisplayName("Не падает при ошибке потока списка варок")
+        fun shouldNotCrashWhenBrewListFlowThrows() = runTest(testDispatcher) {
+            // Arrange
+            every { brewListUseCase() } returns flow { throw IllegalStateException("db closed") }
+
+            // Act
+            sut = RawDataViewModel(metricsRepository, brewListUseCase)
+
+            // Assert
+            assertEquals(BrewSelection.NotSelected, sut.uiState.value.brewPicker.selection)
+            assertEquals(emptyList<BrewUi>(), sut.uiState.value.brewPicker.brews)
+        }
+
+        /**
+         * Проверяет устойчивость к сбою источника метрик выбранной варки:
+         * - Дано: поток observeMetrics завершается исключением после выбора варки.
+         * - Когда: обрабатывается интент SelectBrew.
+         * - Ожидаем: приложение не падает, список метрик пуст.
+         */
+        @Test
+        @DisplayName("Не падает при ошибке потока метрик выбранной варки")
+        fun shouldNotCrashWhenMetricsFlowThrows() = runTest(testDispatcher) {
+            // Arrange
+            every { metricsRepository.observeMetrics(brew.id) } returns flow { throw IllegalStateException("db closed") }
+            coEvery { metricsRepository.refreshMetrics(brew.id) } returns Result.success(Unit)
+
+            // Act
+            sut = RawDataViewModel(metricsRepository, brewListUseCase)
+            sut.handleIntent(RawDataIntent.SelectBrew(BrewSelection.Brew(brew)))
+
+            // Assert
+            assertEquals(emptyList<MetricUi>(), sut.uiState.value.metrics.list)
+            assertEquals(emptySet<Long>(), sut.uiState.value.metrics.selected)
+        }
+
+        /**
+         * Проверяет обработку неудачного refresh:
+         * - Дано: refreshMetrics вернул Result.failure.
+         * - Когда: выбирается варка и выполняется загрузка метрик.
+         * - Ожидаем: флаг isLoading сброшен (вечного спиннера нет).
+         */
+        @Test
+        @DisplayName("Снимает флаг загрузки, когда refresh вернул failure")
+        fun shouldStopLoadingWhenRefreshReturnsFailure() = runTest(testDispatcher) {
+            // Arrange
+            every { metricsRepository.observeMetrics(brew.id) } returns flowOf(emptyList())
+            coEvery { metricsRepository.refreshMetrics(brew.id) } returns Result.failure(RuntimeException("network error"))
+            sut = RawDataViewModel(metricsRepository, brewListUseCase)
+
+            // Act
+            sut.handleIntent(RawDataIntent.SelectBrew(BrewSelection.Brew(brew)))
+
+            // Assert
+            assertEquals(false, sut.uiState.value.metrics.isLoading)
+        }
+
+        /**
+         * Проверяет обработку выброса исключения из refresh:
+         * - Дано: refreshMetrics бросает исключение (репозиторий не оборачивает ошибки в Result).
+         * - Когда: выбирается варка и выполняется загрузка метрик.
+         * - Ожидаем: приложение не падает, флаг isLoading сброшен.
+         */
+        @Test
+        @DisplayName("Снимает флаг загрузки и не падает, когда refresh бросает исключение")
+        fun shouldStopLoadingWhenRefreshThrows() = runTest(testDispatcher) {
+            // Arrange
+            every { metricsRepository.observeMetrics(brew.id) } returns flowOf(emptyList())
+            coEvery { metricsRepository.refreshMetrics(brew.id) } throws IllegalStateException("db closed")
+            sut = RawDataViewModel(metricsRepository, brewListUseCase)
+
+            // Act
+            sut.handleIntent(RawDataIntent.SelectBrew(BrewSelection.Brew(brew)))
+
+            // Assert
+            assertEquals(false, sut.uiState.value.metrics.isLoading)
+        }
+
+        /**
+         * Проверяет устойчивость к выходу из режима диапазона вне режима:
+         * - Дано: режим диапазона не активен.
+         * - Когда: приходят интенты ExitRangeMode (подтверждение и отмена).
+         * - Ожидаем: состояние не изменилось, исключений нет.
+         */
+        @Test
+        @DisplayName("Игнорирует выход из режима диапазона, когда режим не активен")
+        fun shouldIgnoreExitRangeModeWhenNotActive() = runTest(testDispatcher) {
+            // Arrange
+            sut = createSutWithMetrics(metric1)
+
+            // Act
+            sut.handleIntent(RawDataIntent.ExitRangeMode(cancel = false))
+            sut.handleIntent(RawDataIntent.ExitRangeMode(cancel = true))
+
+            // Assert
+            assertEquals(RangeSelectionState.NotActive, sut.uiState.value.rangeSelection)
+            assertEquals(emptySet<Long>(), sut.uiState.value.metrics.selected)
+        }
+
+        /**
+         * Проверяет защиту от повторной подписки при повторном выборе той же варки:
+         * - Дано: варка уже выбрана, метрики загружены.
+         * - Когда: приходит повторный интент SelectBrew с той же варкой.
+         * - Ожидаем: повторной подписки на observeMetrics нет (distinctUntilChanged).
+         */
+        @Test
+        @DisplayName("Не переподписывается на метрики при повторном выборе той же варки")
+        fun shouldKeepSingleSubscriptionWhenSameBrewSelectedTwice() = runTest(testDispatcher) {
+            // Arrange
+            sut = createSutWithMetrics(metric1)
+
+            // Act
+            sut.handleIntent(RawDataIntent.SelectBrew(BrewSelection.Brew(brew)))
+
+            // Assert
+            verify(exactly = 1) { metricsRepository.observeMetrics(brew.id) }
         }
     }
 

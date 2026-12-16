@@ -4,10 +4,13 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import app.cash.turbine.test
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import ru.vik.spindel.core.brews.api.Brew
@@ -106,6 +109,50 @@ class BrewListUseCaseTest {
             assertEquals(true, result.brews[1].isActive)
             assertEquals(false, result.brews[0].isActive)
             assertEquals(0, result.unassignedCount)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /**
+     * Проверяет проброс ошибки источника варок:
+     * - Дано: поток observeBrews завершается исключением.
+     * - Когда: собирается поток UseCase.
+     * - Ожидаем: поток завершается тем же исключением (UseCase не глотает ошибки,
+     *   за обработку отвечает подписчик).
+     */
+    @Test
+    @DisplayName("Пробрасывает ошибку репозитория варок в поток результата")
+    fun shouldPropagateBrewRepositoryFailure() = runTest(testDispatcher) {
+        // Arrange
+        every { brewRepository.observeBrews() } returns flow { throw IllegalStateException("db closed") }
+        every { metricsRepository.observeCountsByBrew() } returns flowOf(emptyList())
+
+        // Act & Assert
+        createUseCase().invoke().test {
+            val error = awaitError()
+            assertTrue(error is IllegalStateException)
+            assertEquals("db closed", error.message)
+        }
+    }
+
+    /**
+     * Проверяет граничный случай отсутствия варок:
+     * - Дано: репозиторий варок пуст, есть unassigned-метрики.
+     * - Когда: собирается поток UseCase.
+     * - Ожидаем: пустой список варок и корректный unassignedCount.
+     */
+    @Test
+    @DisplayName("Возвращает пустой список варок при пустом репозитории")
+    fun shouldEmitEmptyBrewListWhenRepositoryEmpty() = runTest(testDispatcher) {
+        // Arrange
+        every { brewRepository.observeBrews() } returns flowOf(emptyList())
+        every { metricsRepository.observeCountsByBrew() } returns flowOf(listOf(BrewMetricCount(brewId = null, count = 5)))
+
+        // Act & Assert
+        createUseCase().invoke().test {
+            val result = awaitItem()
+            assertEquals(emptyList<BrewUi>(), result.brews)
+            assertEquals(5, result.unassignedCount)
             cancelAndIgnoreRemainingEvents()
         }
     }
