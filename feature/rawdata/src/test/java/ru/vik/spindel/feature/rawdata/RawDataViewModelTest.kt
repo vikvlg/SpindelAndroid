@@ -1,5 +1,6 @@
 package ru.vik.spindel.feature.rawdata
 
+import app.cash.turbine.test
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -16,10 +17,12 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import ru.vik.spindel.core.designsystem.UiText
 import ru.vik.spindel.core.metrics.api.Metric
 import ru.vik.spindel.core.metrics.api.MetricsRepository
 import java.time.LocalDateTime
@@ -484,12 +487,14 @@ class RawDataViewModelTest {
             // Arrange
             every { metricsRepository.observeMetrics(brew.id) } returns flow { throw IllegalStateException("db closed") }
             coEvery { metricsRepository.refreshMetrics(brew.id) } returns Result.success(Unit)
-
-            // Act
             sut = RawDataViewModel(metricsRepository, brewListUseCase)
-            sut.handleIntent(RawDataIntent.SelectBrew(BrewSelection.Brew(brew)))
 
-            // Assert
+            // Act & Assert
+            sut.effect.test {
+                sut.handleIntent(RawDataIntent.SelectBrew(BrewSelection.Brew(brew)))
+
+                assertShowError(awaitItem(), R.string.rawdata_error_metrics_load)
+            }
             assertEquals(emptyList<MetricUi>(), sut.uiState.value.metrics.list)
             assertEquals(emptySet<Long>(), sut.uiState.value.metrics.selected)
         }
@@ -508,10 +513,12 @@ class RawDataViewModelTest {
             coEvery { metricsRepository.refreshMetrics(brew.id) } returns Result.failure(RuntimeException("network error"))
             sut = RawDataViewModel(metricsRepository, brewListUseCase)
 
-            // Act
-            sut.handleIntent(RawDataIntent.SelectBrew(BrewSelection.Brew(brew)))
+            // Act & Assert
+            sut.effect.test {
+                sut.handleIntent(RawDataIntent.SelectBrew(BrewSelection.Brew(brew)))
 
-            // Assert
+                assertShowError(awaitItem(), R.string.rawdata_error_metrics_refresh)
+            }
             assertEquals(false, sut.uiState.value.metrics.isLoading)
         }
 
@@ -529,10 +536,12 @@ class RawDataViewModelTest {
             coEvery { metricsRepository.refreshMetrics(brew.id) } throws IllegalStateException("db closed")
             sut = RawDataViewModel(metricsRepository, brewListUseCase)
 
-            // Act
-            sut.handleIntent(RawDataIntent.SelectBrew(BrewSelection.Brew(brew)))
+            // Act & Assert
+            sut.effect.test {
+                sut.handleIntent(RawDataIntent.SelectBrew(BrewSelection.Brew(brew)))
 
-            // Assert
+                assertShowError(awaitItem(), R.string.rawdata_error_metrics_refresh)
+            }
             assertEquals(false, sut.uiState.value.metrics.isLoading)
         }
 
@@ -580,5 +589,13 @@ class RawDataViewModelTest {
     private fun assertIsRangeActive(state: RangeSelectionState): RangeSelectionState.Active {
         assert(state is RangeSelectionState.Active) { "Режим диапазона должен быть активен" }
         return state as RangeSelectionState.Active
+    }
+
+    /** Проверяет, что эффект является ShowError с ожидаемым строковым ресурсом. **/
+    private fun assertShowError(effect: RawDataEffect?, expectedResId: Int) {
+        assertTrue(effect is RawDataEffect.ShowError) { "Ожидался эффект ShowError" }
+        val message = (effect as RawDataEffect.ShowError).message
+        assertTrue(message is UiText.StringResource) { "Ожидался текст из строкового ресурса" }
+        assertEquals(expectedResId, (message as UiText.StringResource).resId)
     }
 }
