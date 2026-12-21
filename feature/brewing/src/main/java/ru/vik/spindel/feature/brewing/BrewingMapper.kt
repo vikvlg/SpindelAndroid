@@ -20,7 +20,7 @@ internal fun List<Brew>.toBrewUi(): List<BrewUi> = map(Brew::toBrewUi)
 internal fun Metric.toMetricUi(locale: Locale = Locale.getDefault()): MetricUi {
     return MetricUi(
         id = id,
-        dateText = date.toMetricDateText(),
+        dateText = date.toMetricDateText(locale),
         gravityText = gravity.formattedOneDecimal(locale),
         temperatureText = temperature.formattedOneDecimal(locale),
     )
@@ -45,10 +45,11 @@ private fun LocalDateTime.toBrewDateText(
 }
 
 private fun LocalDateTime.toMetricDateText(
+    locale: Locale,
     dateStyle: FormatStyle = FormatStyle.SHORT,
     timeStyle: FormatStyle = FormatStyle.SHORT,
 ): String {
-    val formatter = DateTimeFormatter.ofLocalizedDateTime(dateStyle, timeStyle)
+    val formatter = DateTimeFormatter.ofLocalizedDateTime(dateStyle, timeStyle).withLocale(locale)
     return this.format(formatter)
 }
 

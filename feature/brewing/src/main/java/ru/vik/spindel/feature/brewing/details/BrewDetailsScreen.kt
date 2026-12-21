@@ -25,7 +25,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import ru.vik.spindel.core.designsystem.PreviewContainer
 import ru.vik.spindel.core.designsystem.ScreenPreviews
 import ru.vik.spindel.feature.brewing.BrewPreviewData

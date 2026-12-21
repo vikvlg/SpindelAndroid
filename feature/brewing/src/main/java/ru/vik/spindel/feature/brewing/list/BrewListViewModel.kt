@@ -31,7 +31,7 @@ class BrewListViewModel @Inject constructor(
     /** Единое UI-состояние экрана списка варок. **/
     val uiState: StateFlow<BrewListState> = repository.observeBrews()
         .combine(_isLoading) { dbItems, loading ->
-            BrewListState(_isLoading.value, loading, dbItems.toBrewUi())
+            BrewListState(_isFirstLoading.value, loading, dbItems.toBrewUi())
         }
         .stateIn(
             scope = viewModelScope,
