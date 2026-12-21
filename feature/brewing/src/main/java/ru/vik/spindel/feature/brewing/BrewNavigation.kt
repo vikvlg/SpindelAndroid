@@ -7,7 +7,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navigation
 import kotlinx.serialization.Serializable
 import ru.vik.spindel.core.navigation.SharedRoutes
-import ru.vik.spindel.feature.brewing.chart.BrewChartScreen
+import ru.vik.spindel.feature.brewing.chart.BrewChartRoute
 import ru.vik.spindel.feature.brewing.details.BrewDetailsRoute
 import ru.vik.spindel.feature.brewing.list.BrewListRoute
 
@@ -46,7 +46,7 @@ fun NavGraphBuilder.brewingGraph(navController: NavController) {
         }
 
         composable<BrewingRoutes.Chart> {
-            BrewChartScreen()
+            BrewChartRoute()
         }
     }
 }

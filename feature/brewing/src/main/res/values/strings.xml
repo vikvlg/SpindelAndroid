@@ -19,6 +19,7 @@
     <string name="brewing_details_brew_duration">Продолжительность (дни)</string>
     <string name="brewing_details_on_chart">К графику</string>
 
+    <string name="brewing_chart_load_failure">Ошибка получения данных</string>
     <string name="brewing_chart_axis_x_empty">-</string>
     <string name="brewing_chart_loading">Загрузка данных</string>
     <string name="brewing_chart_axis_gravity_unit">" °P"</string>

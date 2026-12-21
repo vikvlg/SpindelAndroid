@@ -1,5 +1,6 @@
 package ru.vik.spindel.feature.brewing.chart
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -43,10 +45,29 @@ private val GravityRangeProvider = WholeDaysRangeProvider(CartesianLayerRangePro
 private val TemperatureRangeProvider = WholeDaysRangeProvider(PaddedYRange(padding = 4.0))
 
 @Composable
-fun BrewChartScreen(
-    viewModel: BrewChartViewModel = hiltViewModel()
+fun BrewChartRoute(
+    viewModel: BrewChartViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+
+    // Показать ошибку пользователю через Toast.
+    LaunchedEffect(viewModel.effect) {
+        viewModel.effect.collect { effect ->
+            when (effect) {
+                is BrewChartEffect.ShowError ->
+                    Toast.makeText(context, effect.message.asString(context), Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    BrewChartScreen(uiState = uiState)
+}
+
+@Composable
+fun BrewChartScreen(
+    uiState: BrewChartState,
+) {
     val metricsByX = remember(uiState.metrics) { uiState.metrics.associateBy { it.date.toChartX() } }
     val modelProducer = remember { CartesianChartModelProducer() }
     val axisGravityUnit = stringResource(R.string.brewing_chart_axis_gravity_unit)
