@@ -45,8 +45,8 @@ import ru.vik.spindel.feature.brewing.model.BrewUi
 
 @Composable
 fun BrewListRoute(
-    onChartClick: (batchId: Long) -> Unit,
-    onDetailsClick: (batchId: Long) -> Unit,
+    onChartClick: (brewId: Long) -> Unit,
+    onDetailsClick: (brewId: Long) -> Unit,
     viewModel: BrewListViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -77,8 +77,8 @@ fun BrewListRoute(
 fun BrewListScreen(
     state: BrewListState,
     onIntent: (intent: BrewListIntent) -> Unit,
-    onChartClick: (batchId: Long) -> Unit,
-    onDetailsClick: (batchId: Long) -> Unit,
+    onChartClick: (brewId: Long) -> Unit,
+    onDetailsClick: (brewId: Long) -> Unit,
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
         if (state.brewList.isEmpty() && state.isFirstLoading) {

@@ -15,9 +15,9 @@ import ru.vik.spindel.feature.brewing.list.BrewListRoute
 sealed interface BrewingRoutes {
     @Serializable object List : BrewingRoutes
 
-    @Serializable data class Details(val batchId: Long) : BrewingRoutes
+    @Serializable data class Details(val brewId: Long) : BrewingRoutes
 
-    @Serializable data class Chart(val batchId: Long) : BrewingRoutes
+    @Serializable data class Chart(val brewId: Long) : BrewingRoutes
 }
 
 ///**
@@ -40,11 +40,11 @@ fun NavGraphBuilder.brewingGraph(navController: NavController) {
     ) {
         composable<BrewingRoutes.List> {
             BrewListRoute(
-                onChartClick = { batchId ->
-                    navController.navigateSafe(BrewingRoutes.Chart(batchId))
+                onChartClick = { brewId ->
+                    navController.navigateSafe(BrewingRoutes.Chart(brewId))
                 },
-                onDetailsClick = { batchId ->
-                    navController.navigateSafe(BrewingRoutes.Details(batchId))
+                onDetailsClick = { brewId ->
+                    navController.navigateSafe(BrewingRoutes.Details(brewId))
                 }
             )
         }

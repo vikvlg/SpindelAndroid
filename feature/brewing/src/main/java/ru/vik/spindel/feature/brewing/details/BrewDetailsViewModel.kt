@@ -21,7 +21,7 @@ class BrewDetailsViewModel @Inject constructor(
     private val brewRepository: BrewRepository
 ) : ViewModel() {
     private val route: BrewingRoutes.Details = savedStateHandle.toRoute<BrewingRoutes.Details>()
-    val brewId = route.batchId
+    val brewId = route.brewId
     private val _uiState = MutableStateFlow(BrewDetailsState())
     val uiState: StateFlow<BrewDetailsState> = _uiState.asStateFlow()
 

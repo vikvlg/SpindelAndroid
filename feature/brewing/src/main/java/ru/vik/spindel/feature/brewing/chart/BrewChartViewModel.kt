@@ -20,7 +20,7 @@ class BrewChartViewModel @Inject constructor(
     repository: MetricsRepository
 ) : ViewModel() {
     private val route: BrewingRoutes.Chart = savedStateHandle.toRoute<BrewingRoutes.Chart>()
-    val brewId: Long = route.batchId
+    val brewId: Long = route.brewId
 
     /** UI-состояние экрана графика брожения. **/
     val uiState = repository.observeMetrics(brewId)
