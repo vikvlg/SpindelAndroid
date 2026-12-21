@@ -62,7 +62,7 @@ fun BrewDetailsScreen(
                     Spacer(modifier = Modifier.height(8.dp))
                     KeyValueRow(
                         key = stringResource(R.string.brewing_details_brew_date_time),
-                        value = brew.date.toString()
+                        value = brew.dateText
                     )
 
                     if (dataDetails == null) {

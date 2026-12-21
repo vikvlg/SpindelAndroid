@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ru.vik.spindel.core.brews.api.BrewRepository
 import ru.vik.spindel.feature.brewing.BrewingRoutes
+import ru.vik.spindel.feature.brewing.toBrewUi
 
 @HiltViewModel
 class BrewDetailsViewModel @Inject constructor(
@@ -39,7 +40,7 @@ class BrewDetailsViewModel @Inject constructor(
             _uiState.update { it.copy(isLoading = true) }
 
             brewRepository.getBrew(brewId).onSuccess { brew ->
-                _uiState.update { it.copy(isLoading = false, brew = brew) }
+                _uiState.update { it.copy(isLoading = false, brew = brew.toBrewUi()) }
             }.onFailure { ex ->
                 _uiState.update { it.copy(isLoading = false, brew = null) }
             }

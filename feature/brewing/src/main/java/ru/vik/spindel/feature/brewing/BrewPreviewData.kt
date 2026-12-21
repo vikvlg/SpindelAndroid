@@ -9,7 +9,7 @@ internal object BrewPreviewData {
         name = "Пшеничное нефильтрованное",
         date = LocalDateTime.of(2026, 9, 1, 18, 0, 0),
         isActive = true,
-    )
+    ).toBrewUi()
 
     val brewList = listOf(brew)
 }

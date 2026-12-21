@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import ru.vik.spindel.core.brews.api.BrewRepository
+import ru.vik.spindel.feature.brewing.toBrewUi
 
 @HiltViewModel
 class BrewListViewModel @Inject constructor(
@@ -28,7 +29,7 @@ class BrewListViewModel @Inject constructor(
     /** Единое UI-состояние экрана списка варок. **/
     val uiState: StateFlow<BrewListState> = repository.observeBrews()
         .combine(_isLoading) { dbItems, loading ->
-            BrewListState(_isLoading.value, loading, dbItems)
+            BrewListState(_isLoading.value, loading, dbItems.toBrewUi())
         }
         .stateIn(
             scope = viewModelScope,

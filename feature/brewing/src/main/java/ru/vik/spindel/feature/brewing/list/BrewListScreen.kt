@@ -17,10 +17,10 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.Composable
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,11 +37,11 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import ru.vik.spindel.core.brews.api.Brew
 import ru.vik.spindel.core.designsystem.PreviewContainer
 import ru.vik.spindel.core.designsystem.ScreenPreviews
 import ru.vik.spindel.feature.brewing.BrewPreviewData
 import ru.vik.spindel.feature.brewing.R
+import ru.vik.spindel.feature.brewing.model.BrewUi
 
 @Composable
 fun BrewListRoute(
@@ -128,7 +128,7 @@ fun BrewListScreen(
 /** Элемент варки. */
 @Composable
 fun BrewItemRow(
-    brew: Brew,
+    brew: BrewUi,
     onChartClick: (brewId: Long) -> Unit,
     onDetailsClick: (brewId: Long) -> Unit
 ) {
@@ -160,7 +160,7 @@ fun BrewItemRow(
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(text = brew.name, style = MaterialTheme.typography.titleMedium)
-                Text(text = brew.date.toString(), style = MaterialTheme.typography.bodyMedium)
+                Text(text = brew.dateText, style = MaterialTheme.typography.bodyMedium)
             }
         }
 
