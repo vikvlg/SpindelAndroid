@@ -65,7 +65,7 @@ class BrewDetailsViewModel @Inject constructor(
             }
 
             if (resultBrew.isFailure || resultStats.isFailure)
-                _effect.emit(BrewDetailsEffect.ShowError(UiText.StringResource(R.string.brewing_details_brew_failure)))
+                _effect.emit(BrewDetailsEffect.ShowError(UiText.StringResource(R.string.brewing_details_load_failure)))
         }
     }
 }

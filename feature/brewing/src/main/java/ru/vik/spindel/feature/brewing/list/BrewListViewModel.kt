@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import ru.vik.spindel.core.brews.api.BrewRepository
+import ru.vik.spindel.core.designsystem.UiText
+import ru.vik.spindel.feature.brewing.R
 import ru.vik.spindel.feature.brewing.toBrewUi
 
 @HiltViewModel
@@ -63,7 +65,12 @@ class BrewListViewModel @Inject constructor(
                 // Уберем флаг isFirstLoading при успешной загрузке данных
                 .onSuccess { _isFirstLoading.value = false }
                 .onFailure { error ->
-                    _effect.emit(BrewListEffect.ShowError(error.message))
+                    val errorText = error.message
+                    val message = if (errorText == null)
+                        UiText.StringResource(R.string.brewing_list_load_failure)
+                    else
+                        UiText.DynamicString(errorText)
+                    _effect.emit(BrewListEffect.ShowError(message))
                 }
         }
     }
