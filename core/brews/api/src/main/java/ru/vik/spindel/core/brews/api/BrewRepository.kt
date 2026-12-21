@@ -7,4 +7,5 @@ interface BrewRepository {
     //fun refreshBrew(brewId: Long): Result<Brew>
     suspend fun refreshBrews(): Result<Unit>
     suspend fun getBrew(brewId: Long): Result<Brew>
+    suspend fun getBrewStats(brewId: Long): Result<BrewStats>
 }
