@@ -9,6 +9,13 @@
     <string name="brewing_details_brew_name">Варка</string>
     <string name="brewing_details_brew_date_time">Время</string>
     <string name="brewing_details_brew_data_empty">Нет расширенных данных по варке</string>
+    <string name="brewing_details_gravity_unit">%</string>
+    <string name="brewing_details_temperature_unit">°</string>
+    <string name="brewing_details_brew_min_gravity">Мин. плотность</string>
+    <string name="brewing_details_brew_max_gravity">Макс. плотность</string>
+    <string name="brewing_details_brew_min_temperature">Мин. температура</string>
+    <string name="brewing_details_brew_max_temperature">Макс. температура</string>
+    <string name="brewing_details_brew_duration">Продолжительность (дни)</string>
     <string name="brewing_details_on_chart">К графику</string>
 
     <string name="brewing_chart_axis_x_empty">-</string>

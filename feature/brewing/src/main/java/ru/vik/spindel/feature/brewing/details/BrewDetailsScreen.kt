@@ -69,6 +69,33 @@ fun BrewDetailsScreen(
                         Text(
                             text = stringResource(R.string.brewing_details_brew_data_empty)
                         )
+                    } else {
+                        val gravityUnit = stringResource(R.string.brewing_details_gravity_unit)
+                        val temperatureUnit = stringResource(R.string.brewing_details_temperature_unit)
+                        KeyValueRow(
+                            key = stringResource(R.string.brewing_details_brew_min_gravity),
+                            value = dataDetails.minGravityText,
+                            unit = gravityUnit
+                        )
+                        KeyValueRow(
+                            key = stringResource(R.string.brewing_details_brew_max_gravity),
+                            value = dataDetails.maxGravityText,
+                            unit = gravityUnit
+                        )
+                        KeyValueRow(
+                            key = stringResource(R.string.brewing_details_brew_min_temperature),
+                            value = dataDetails.minTemperatureText,
+                            unit = temperatureUnit
+                        )
+                        KeyValueRow(
+                            key = stringResource(R.string.brewing_details_brew_max_temperature),
+                            value = dataDetails.maxTemperatureText,
+                            unit = temperatureUnit
+                        )
+                        KeyValueRow(
+                            key = stringResource(R.string.brewing_details_brew_duration),
+                            value = dataDetails.duration.toString(),
+                        )
                     }
 
                     Button(
@@ -83,7 +110,11 @@ fun BrewDetailsScreen(
 }
 
 @Composable
-fun KeyValueRow(key: String, value: String) {
+fun KeyValueRow(
+    key: String,
+    value: String,
+    unit: String = ""
+) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween
@@ -95,7 +126,7 @@ fun KeyValueRow(key: String, value: String) {
             style = MaterialTheme.typography.bodyMedium
         )
         Text(
-            text = value,
+            text = value + unit,
             modifier = Modifier.weight(1f),
             textAlign = TextAlign.End,
             // Основной контрастный текст для значений

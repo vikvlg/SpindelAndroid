@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import jakarta.inject.Inject
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -13,6 +14,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ru.vik.spindel.core.brews.api.BrewRepository
 import ru.vik.spindel.feature.brewing.BrewingRoutes
+import ru.vik.spindel.feature.brewing.toBrewDetailsData
 import ru.vik.spindel.feature.brewing.toBrewUi
 
 @HiltViewModel
@@ -39,10 +41,21 @@ class BrewDetailsViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
 
-            brewRepository.getBrew(brewId).onSuccess { brew ->
-                _uiState.update { it.copy(isLoading = false, brew = brew.toBrewUi()) }
-            }.onFailure { ex ->
-                _uiState.update { it.copy(isLoading = false, brew = null) }
+            val jobBrew = this.async {
+                brewRepository.getBrew(brewId)
+            }
+            val jobStats = this.async {
+                brewRepository.getBrewStats(brewId)
+            }
+            val resultBrew = jobBrew.await()
+            val resultStats = jobStats.await()
+
+            _uiState.update {
+                it.copy(
+                    isLoading = false,
+                    brew = resultBrew.getOrDefault(null)?.toBrewUi(),
+                    details = resultStats.getOrDefault(null)?.toBrewDetailsData(),
+                )
             }
         }
     }

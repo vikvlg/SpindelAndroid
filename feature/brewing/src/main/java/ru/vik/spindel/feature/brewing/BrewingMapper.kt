@@ -1,7 +1,9 @@
 package ru.vik.spindel.feature.brewing
 
 import ru.vik.spindel.core.brews.api.Brew
+import ru.vik.spindel.core.brews.api.BrewStats
 import ru.vik.spindel.core.metrics.api.Metric
+import ru.vik.spindel.feature.brewing.details.BrewDetailsData
 import ru.vik.spindel.feature.brewing.model.BrewUi
 import ru.vik.spindel.feature.brewing.model.MetricUi
 import java.time.LocalDateTime
@@ -15,7 +17,7 @@ internal fun Brew.toBrewUi(): BrewUi {
 
 internal fun List<Brew>.toBrewUi(): List<BrewUi> = map(Brew::toBrewUi)
 
-fun Metric.toMetricUi(locale: Locale = Locale.getDefault()): MetricUi {
+internal fun Metric.toMetricUi(locale: Locale = Locale.getDefault()): MetricUi {
     return MetricUi(
         id = id,
         dateText = date.toMetricDateText(),
@@ -24,7 +26,16 @@ fun Metric.toMetricUi(locale: Locale = Locale.getDefault()): MetricUi {
     )
 }
 
-fun List<Metric>.toMetricUi(locale: Locale = Locale.getDefault()): List<MetricUi> = map { it.toMetricUi(locale) }
+internal fun List<Metric>.toMetricUi(locale: Locale = Locale.getDefault()): List<MetricUi> = map { it.toMetricUi(locale) }
+
+internal fun BrewStats.toBrewDetailsData(locale: Locale = Locale.getDefault()): BrewDetailsData {
+    return BrewDetailsData(
+        minGravity.formattedOneDecimal(locale),
+        maxGravity.formattedOneDecimal(locale),
+        minTemperature.formattedOneDecimal(locale),
+        maxTemperature.formattedOneDecimal(locale),
+        duration)
+}
 
 private fun LocalDateTime.toBrewDateText(
     dateStyle: FormatStyle = FormatStyle.MEDIUM,

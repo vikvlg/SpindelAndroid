@@ -1,10 +1,10 @@
 package ru.vik.spindel.feature.brewing.details
 
 data class BrewDetailsData(
-    val minGravity: Float,
-    val maxGravity: Float,
-    val minTemperature: Float,
-    val maxTemperature: Float,
+    val minGravityText: String,
+    val maxGravityText: String,
+    val minTemperatureText: String,
+    val maxTemperatureText: String,
     /** Продолжительность брожения, сутки. **/
-    val fermentation: Int,
+    val duration: Int,
 )
