@@ -4,6 +4,7 @@ import android.widget.Toast
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,6 +15,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
@@ -36,6 +39,8 @@ import com.patrykandpatrick.vico.compose.cartesian.marker.rememberDefaultCartesi
 import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
 import com.patrykandpatrick.vico.compose.cartesian.rememberVicoZoomState
 import com.patrykandpatrick.vico.compose.common.Fill
+import com.patrykandpatrick.vico.compose.common.Insets
+import com.patrykandpatrick.vico.compose.common.component.rememberShapeComponent
 import com.patrykandpatrick.vico.compose.common.component.rememberTextComponent
 import ru.vik.spindel.core.designsystem.toUiString
 import ru.vik.spindel.feature.brewing.R
@@ -93,7 +98,7 @@ fun BrewChartScreen(
             ),
         ),
         rangeProvider = GravityRangeProvider,
-        verticalAxisPosition = Axis.Position.Vertical.End, // шкала справа
+        verticalAxisPosition = Axis.Position.Vertical.Start, // шкала слева
     )
     val temperatureLayer = rememberLineCartesianLayer(
         lineProvider = LineCartesianLayer.LineProvider.series(
@@ -102,7 +107,7 @@ fun BrewChartScreen(
             ),
         ),
         rangeProvider = TemperatureRangeProvider,
-        verticalAxisPosition = Axis.Position.Vertical.Start, // шкала слева
+        verticalAxisPosition = Axis.Position.Vertical.End, // шкала справа
     )
 
     val bottomAxisValueFormatter = remember {
@@ -116,11 +121,11 @@ fun BrewChartScreen(
     }
 
     // Цвета подписей осей-Y (12.sp — размер Vico по умолчанию)
-    val temperatureAxisLabel = rememberAxisLabelComponent(
-        style = MaterialTheme.typography.labelMedium.copy(color = temperatureColor),
-    )
     val gravityAxisLabel = rememberAxisLabelComponent(
         style = MaterialTheme.typography.labelMedium.copy(color = gravityColor),
+    )
+    val temperatureAxisLabel = rememberAxisLabelComponent(
+        style = MaterialTheme.typography.labelMedium.copy(color = temperatureColor),
     )
 
     // Маркер отображения информации выбранной точки
@@ -130,18 +135,28 @@ fun BrewChartScreen(
             "${metric.gravity}${axisGravityUnit} · ${metric.temperature}${axisTemperatureUnit}"
         }
     }
+    val markerBackground = rememberShapeComponent(
+        fill = Fill(MaterialTheme.colorScheme.inverseSurface),
+        shape = RoundedCornerShape(8.dp),
+        strokeFill = Fill(MaterialTheme.colorScheme.outlineVariant),
+        strokeThickness = 1.dp,
+    )
     val marker = rememberDefaultCartesianMarker(
-        label = rememberTextComponent(),
+        label = rememberTextComponent(
+            style = TextStyle(color = MaterialTheme.colorScheme.inverseOnSurface),
+            padding = Insets(horizontal = 8.dp, vertical = 4.dp),
+            background = markerBackground,
+        ),
         valueFormatter = markerValueFormatter,
         labelPosition = DefaultCartesianMarker.LabelPosition.AroundPoint
     )
 
     Column {
         // Цвета линий и засечек оси-Y (можно увеличить thickness до 2.dp).
-        val temperatureAxisLine = rememberAxisLineComponent(fill = Fill(temperatureColor))
-        val temperatureAxisTick = rememberAxisTickComponent(fill = Fill(temperatureColor))
         val gravityAxisLine = rememberAxisLineComponent(fill = Fill(gravityColor))
         val gravityAxisTick = rememberAxisTickComponent(fill = Fill(gravityColor))
+        val temperatureAxisLine = rememberAxisLineComponent(fill = Fill(temperatureColor))
+        val temperatureAxisTick = rememberAxisTickComponent(fill = Fill(temperatureColor))
 
         CartesianChartHost(
             chart = rememberCartesianChart(
