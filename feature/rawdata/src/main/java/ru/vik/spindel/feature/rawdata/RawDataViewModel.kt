@@ -4,8 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import jakarta.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -13,6 +16,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import ru.vik.spindel.core.designsystem.UiText
 import ru.vik.spindel.core.metrics.api.Metric
 import ru.vik.spindel.core.metrics.api.MetricsRepository
 
@@ -24,6 +28,11 @@ class RawDataViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(RawDataState())
     val uiState = _uiState.asStateFlow()
+
+    private val _effect = MutableSharedFlow<RawDataEffect>()
+
+    /** Одноразовые побочные эффекты экрана (например, показ ошибки). **/
+    val effect = _effect.asSharedFlow()
 
     init {
         observeBrewList()
@@ -61,7 +70,7 @@ class RawDataViewModel @Inject constructor(
         val inRangeMode = _uiState.value.rangeSelection.inRangeMode
         if (inRangeMode) {
             // Режим выделения по диапазону
-            val index = _uiState.value.metrics.list.indexOf(metric)
+            val index = metricIndexOf(metric)
             if (index >= 0)
                 onUpdateRangeLast(index)
         } else {
@@ -72,12 +81,14 @@ class RawDataViewModel @Inject constructor(
 
     /** Изменение выделения элемента таблицы (построчное переключение). **/
     private fun onRowChangeSelected(id: Long) {
+        if (!isExistMetric(id))
+            return
         _uiState.update { it.toggledRowSelection(id) }
     }
 
     /** Переход в режим выделения строк по диапазону. */
     private fun onEnterRangeSelectionMode(metric: MetricUi) {
-        val index = _uiState.value.metrics.list.indexOf(metric)
+        val index = metricIndexOf(metric)
         if (index < 0)
             return
 
@@ -147,24 +158,38 @@ class RawDataViewModel @Inject constructor(
     private fun loadBrewMetrics(brew: BrewUi?) {
         viewModelScope.launch {
             _uiState.update { it.setMetricsIsLoading() }
-            metricsRepository.refreshMetrics(brew?.id)
+            // refreshMetrics может вернуть Result.failure либо бросить исключение -
+            // в обоих случаях снимаем флаг загрузки, иначе UI останется с вечным спиннером.
+            val outcome = runCatching { metricsRepository.refreshMetrics(brew?.id) }
+            val refreshResult = outcome.getOrNull()
+            if (outcome.isFailure || refreshResult?.isFailure == true) {
+                _uiState.update { it.stopMetricsLoading() }
+                _effect.emit(RawDataEffect.ShowError(UiText.StringResource(R.string.rawdata_error_metrics_refresh)))
+            }
         }
     }
 
     /** Отслеживает список варок. **/
     private fun observeBrewList() {
         viewModelScope.launch {
-            brewListUseCase()
-                .collect { (unassignedCount, brewUiList) ->
-                    _uiState.update { value ->
-                        value.copy(
-                            brewPicker = value.brewPicker.copy(
-                                brews = brewUiList,
-                                unassignedCount = unassignedCount
+            try {
+                brewListUseCase()
+                    .collect { (unassignedCount, brewUiList) ->
+                        _uiState.update { value ->
+                            value.copy(
+                                brewPicker = value.brewPicker.copy(
+                                    brews = brewUiList,
+                                    unassignedCount = unassignedCount
+                                )
                             )
-                        )
+                        }
                     }
-                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Ошибка источника данных: оставляем текущее состояние, не роняя экран.
+                _effect.emit(RawDataEffect.ShowError(UiText.StringResource(R.string.rawdata_error_brews_load)))
+            }
         }
     }
 
@@ -187,8 +212,17 @@ class RawDataViewModel @Inject constructor(
                             is BrewSelection.Brew -> selection.brew.id
                         }
 
-                        metricsRepository.observeMetrics(brewId).collect { list ->
-                            send(list)
+                        try {
+                            metricsRepository.observeMetrics(brewId).collect { list ->
+                                send(list)
+                            }
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            // Ошибка источника данных: показываем пустой список,
+                            // чтобы не оставить экран с устаревшими или зависшими данными.
+                            send(emptyList())
+                            _effect.emit(RawDataEffect.ShowError(UiText.StringResource(R.string.rawdata_error_metrics_load)))
                         }
                     }
                 }
@@ -198,6 +232,15 @@ class RawDataViewModel @Inject constructor(
                 }
         }
     }
+
+    /** Возвращает индекс метрики в [UI-состоянии][_uiState]. **/
+    private fun metricIndexOf(metricId: Long) = _uiState.value.metrics.list.indexOfFirst { it.id == metricId }
+
+    /** Возвращает индекс метрики в [UI-состоянии][_uiState]. **/
+    private fun metricIndexOf(metric: MetricUi) = metricIndexOf(metric.id)
+
+    /** Проверяет наличие метрики в [UI-состоянии][_uiState]. **/
+    private fun isExistMetric(metricId: Long): Boolean = (metricIndexOf(metricId) >= 0)
 }
 
 /** Изменяет выделение строки таблицы. **/
@@ -225,6 +268,13 @@ private fun RawDataState.setMetricsIsLoading(): RawDataState = copy(
 private fun RawDataState.finalizeMetricsList(metricsUi: List<MetricUi>): RawDataState = copy(
     metrics = metrics.copy(
         list = metricsUi,
+        isLoading = false,
+    )
+)
+
+/** Снимает флаг загрузки без изменения списка (после сбоя обновления данных). **/
+private fun RawDataState.stopMetricsLoading(): RawDataState = copy(
+    metrics = metrics.copy(
         isLoading = false,
     )
 )

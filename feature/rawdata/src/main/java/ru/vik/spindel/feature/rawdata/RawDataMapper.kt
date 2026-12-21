@@ -19,16 +19,16 @@ fun Brew.toBrewUi(metricsCount: Int): BrewUi {
     )
 }
 
-fun Metric.toMetricUi(): MetricUi {
+fun Metric.toMetricUi(locale: Locale = Locale.getDefault()): MetricUi {
     return MetricUi(
         id = id,
         dateText = date.toMetricDateText(),
-        gravityText = gravity.formattedOneDecimal(),
-        temperatureText = temperature.formattedOneDecimal(),
+        gravityText = gravity.formattedOneDecimal(locale),
+        temperatureText = temperature.formattedOneDecimal(locale),
     )
 }
 
-fun List<Metric>.toMetricUi(): List<MetricUi> = map(Metric::toMetricUi)
+fun List<Metric>.toMetricUi(locale: Locale = Locale.getDefault()): List<MetricUi> = map { it.toMetricUi(locale) }
 
 private fun LocalDateTime.toBrewDateText(
     dateStyle: FormatStyle = FormatStyle.MEDIUM,
@@ -45,6 +45,6 @@ private fun LocalDateTime.toMetricDateText(
     return this.format(formatter)
 }
 
-private fun Double.formattedOneDecimal(): String {
-    return String.format(Locale.getDefault(), "%.1f", this)
+private fun Double.formattedOneDecimal(locale: Locale): String {
+    return String.format(locale, "%.1f", this)
 }
