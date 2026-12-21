@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import ru.vik.spindel.core.metrics.api.MetricsRepository
 import ru.vik.spindel.feature.brewing.BrewingRoutes
 
@@ -34,6 +35,12 @@ class BrewChartViewModel @Inject constructor(
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = BrewChartState(isLoading = true)
         )
+
+    init {
+        viewModelScope.launch {
+            repository.refreshMetrics(brewId)
+        }
+    }
 
     /** Обработчик действий пользователя. **/
     fun handleIntent(intent: BrewChartIntent) {
