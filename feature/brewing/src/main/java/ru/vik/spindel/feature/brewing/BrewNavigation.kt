@@ -20,18 +20,6 @@ sealed interface BrewingRoutes {
     @Serializable data class Chart(val brewId: Long) : BrewingRoutes
 }
 
-///**
-// * Extension для NavGraphBuilder — позволяет добавлять навигацию
-// * из любого места графа.
-// */
-//fun NavGraphBuilder.brewListScreen(
-//    onBrewClick: (Long) -> Unit
-//) {
-//    composable(BrewRoutes.BREW_LIST) {
-//        BrewListScreen()
-//    }
-//}
-
 // Находится внутри модуля :features:brewing
 fun NavGraphBuilder.brewingGraph(navController: NavController) {
     // navigation объединяет экраны в изолированную группу
@@ -49,8 +37,7 @@ fun NavGraphBuilder.brewingGraph(navController: NavController) {
             )
         }
 
-        composable<BrewingRoutes.Details> { backStackEntry ->
-            //val details = backStackEntry.toRoute<BrewingRoutes.Details>()
+        composable<BrewingRoutes.Details> {
             BrewDetailsRoute(
                 onChartClick = { brewId ->
                     navController.navigateSafe(BrewingRoutes.Chart(brewId))
@@ -58,8 +45,7 @@ fun NavGraphBuilder.brewingGraph(navController: NavController) {
             )
         }
 
-        composable<BrewingRoutes.Chart> { backStackEntry ->
-            //val details = backStackEntry.toRoute<BrewingRoutes.Chart>()
+        composable<BrewingRoutes.Chart> {
             BrewChartScreen()
         }
     }
