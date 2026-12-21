@@ -1,13 +1,16 @@
 package ru.vik.spindel.core.database.impl
 
 import ru.vik.spindel.core.brews.api.Brew
+import ru.vik.spindel.core.brews.api.BrewStats
 import ru.vik.spindel.core.database.impl.model.BrewDto
 import ru.vik.spindel.core.database.impl.model.BrewMetricCountTuple
+import ru.vik.spindel.core.database.impl.model.BrewMetricStats
 import ru.vik.spindel.core.database.impl.model.DeviceDto
 import ru.vik.spindel.core.database.impl.model.MetricDto
 import ru.vik.spindel.core.devices.api.Device
 import ru.vik.spindel.core.metrics.api.BrewMetricCount
 import ru.vik.spindel.core.metrics.api.Metric
+import java.time.temporal.ChronoUnit
 
 internal fun MetricDto.toMetricDomain(): Metric {
     return Metric(id, date, gravity, temperature)
@@ -47,3 +50,8 @@ internal fun BrewMetricCountTuple.toBrewMetricCountDomain(): BrewMetricCount {
 }
 
 internal fun List<BrewMetricCountTuple>.toBrewMetricCountDomain(): List<BrewMetricCount> = map(BrewMetricCountTuple::toBrewMetricCountDomain)
+
+internal fun BrewMetricStats.toBrewStats(): BrewStats {
+    val duration = ChronoUnit.DAYS.between(minDate, maxDate)
+    return BrewStats(brewId, minGravity, maxGravity, minTemperature, maxTemperature, duration.toInt())
+}
