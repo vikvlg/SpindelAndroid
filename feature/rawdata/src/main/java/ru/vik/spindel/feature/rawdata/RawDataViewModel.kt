@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import jakarta.inject.Inject
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,6 +16,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ru.vik.spindel.core.designsystem.UiText
+import ru.vik.spindel.core.kotlin.suspendRunCatching
 import ru.vik.spindel.core.metrics.api.Metric
 import ru.vik.spindel.core.metrics.api.MetricsRepository
 
@@ -172,7 +172,7 @@ class RawDataViewModel @Inject constructor(
     /** Отслеживает список варок. **/
     private fun observeBrewList() {
         viewModelScope.launch {
-            try {
+            suspendRunCatching {
                 brewListUseCase()
                     .collect { (unassignedCount, brewUiList) ->
                         _uiState.update { value ->
@@ -184,9 +184,7 @@ class RawDataViewModel @Inject constructor(
                             )
                         }
                     }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
+            }.onFailure {
                 // Ошибка источника данных: оставляем текущее состояние, не роняя экран.
                 _effect.emit(RawDataEffect.ShowError(UiText.StringResource(R.string.rawdata_error_brews_load)))
             }
@@ -212,13 +210,11 @@ class RawDataViewModel @Inject constructor(
                             is BrewSelection.Brew -> selection.brew.id
                         }
 
-                        try {
+                        suspendRunCatching {
                             metricsRepository.observeMetrics(brewId).collect { list ->
                                 send(list)
                             }
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (_: Exception) {
+                        }.onFailure {
                             // Ошибка источника данных: показываем пустой список,
                             // чтобы не оставить экран с устаревшими или зависшими данными.
                             send(emptyList())

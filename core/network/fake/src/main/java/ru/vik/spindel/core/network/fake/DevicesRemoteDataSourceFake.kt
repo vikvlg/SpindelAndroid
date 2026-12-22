@@ -2,6 +2,7 @@ package ru.vik.spindel.core.network.fake
 
 import jakarta.inject.Inject
 import ru.vik.spindel.core.devices.api.Device
+import ru.vik.spindel.core.kotlin.suspendRunCatching
 import ru.vik.spindel.core.network.api.DevicesRemoteDataSource
 
 /** Удаленный источник фейковых данных для работы с устройствами. **/
@@ -11,15 +12,11 @@ class DevicesRemoteDataSourceFake @Inject constructor() : DevicesRemoteDataSourc
         Device(++deviceKey, "Второй"),
     )
 
-    override suspend fun getDevice(deviceId: Long): Result<Device> {
-        val device = deviceList.find { it.id == deviceId }
-        return if (device != null)
-            Result.success(device)
-        else
-            Result.failure(Exception("Не найдено"))
+    override suspend fun getDevice(deviceId: Long): Result<Device> = suspendRunCatching {
+        deviceList.find { it.id == deviceId } ?: throw NoSuchElementException("Устройство с id=$deviceId не найдено")
     }
 
-    override suspend fun getDeviceList(): Result<List<Device>> {
-        return Result.success(deviceList)
+    override suspend fun getDeviceList(): Result<List<Device>> = suspendRunCatching {
+        deviceList
     }
 }

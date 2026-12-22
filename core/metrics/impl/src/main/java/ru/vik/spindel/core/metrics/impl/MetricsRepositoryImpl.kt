@@ -15,7 +15,7 @@ class MetricsRepositoryImpl @Inject constructor(
     override fun observeMetrics(brewId: Long?): Flow<List<Metric>> = metricsLocalDs.observeMetrics(brewId)
 
     override suspend fun refreshMetrics(brewId: Long?): Result<Unit> {
-        return metricsRemoteDs.getMetricList(brewId).mapCatching { list ->
+        return metricsRemoteDs.getMetricList(brewId).map { list ->
             metricsLocalDs.addMetrics(brewId, list)
         }
     }
