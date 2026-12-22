@@ -1,5 +1,6 @@
 package ru.vik.spindel.feature.brewing.details
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,9 +14,11 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -33,6 +36,17 @@ fun BrewDetailsRoute(
     viewModel: BrewDetailsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+
+    // Показать ошибку пользователю через Toast.
+    LaunchedEffect(viewModel.effect) {
+        viewModel.effect.collect { effect ->
+            when (effect) {
+                is BrewDetailsEffect.ShowError ->
+                    Toast.makeText(context, effect.message.asString(context), Toast.LENGTH_LONG).show()
+            }
+        }
+    }
 
     BrewDetailsScreen(state = state, onChartClick, onIntent = viewModel::handleIntent)
 }
@@ -62,12 +76,39 @@ fun BrewDetailsScreen(
                     Spacer(modifier = Modifier.height(8.dp))
                     KeyValueRow(
                         key = stringResource(R.string.brewing_details_brew_date_time),
-                        value = brew.date.toString()
+                        value = brew.dateText
                     )
 
                     if (dataDetails == null) {
                         Text(
                             text = stringResource(R.string.brewing_details_brew_data_empty)
+                        )
+                    } else {
+                        val gravityUnit = stringResource(R.string.brewing_details_gravity_unit)
+                        val temperatureUnit = stringResource(R.string.brewing_details_temperature_unit)
+                        KeyValueRow(
+                            key = stringResource(R.string.brewing_details_brew_min_gravity),
+                            value = dataDetails.minGravityText,
+                            unit = gravityUnit
+                        )
+                        KeyValueRow(
+                            key = stringResource(R.string.brewing_details_brew_max_gravity),
+                            value = dataDetails.maxGravityText,
+                            unit = gravityUnit
+                        )
+                        KeyValueRow(
+                            key = stringResource(R.string.brewing_details_brew_min_temperature),
+                            value = dataDetails.minTemperatureText,
+                            unit = temperatureUnit
+                        )
+                        KeyValueRow(
+                            key = stringResource(R.string.brewing_details_brew_max_temperature),
+                            value = dataDetails.maxTemperatureText,
+                            unit = temperatureUnit
+                        )
+                        KeyValueRow(
+                            key = stringResource(R.string.brewing_details_brew_duration),
+                            value = dataDetails.duration.toString(),
                         )
                     }
 
@@ -83,7 +124,11 @@ fun BrewDetailsScreen(
 }
 
 @Composable
-fun KeyValueRow(key: String, value: String) {
+fun KeyValueRow(
+    key: String,
+    value: String,
+    unit: String = ""
+) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween
@@ -95,7 +140,7 @@ fun KeyValueRow(key: String, value: String) {
             style = MaterialTheme.typography.bodyMedium
         )
         Text(
-            text = value,
+            text = value + unit,
             modifier = Modifier.weight(1f),
             textAlign = TextAlign.End,
             // Основной контрастный текст для значений

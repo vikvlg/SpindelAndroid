@@ -7,7 +7,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navigation
 import kotlinx.serialization.Serializable
 import ru.vik.spindel.core.navigation.SharedRoutes
-import ru.vik.spindel.feature.brewing.chart.BrewChartScreen
+import ru.vik.spindel.feature.brewing.chart.BrewChartRoute
 import ru.vik.spindel.feature.brewing.details.BrewDetailsRoute
 import ru.vik.spindel.feature.brewing.list.BrewListRoute
 
@@ -15,22 +15,10 @@ import ru.vik.spindel.feature.brewing.list.BrewListRoute
 sealed interface BrewingRoutes {
     @Serializable object List : BrewingRoutes
 
-    @Serializable data class Details(val batchId: Long) : BrewingRoutes
+    @Serializable data class Details(val brewId: Long) : BrewingRoutes
 
-    @Serializable data class Chart(val batchId: Long) : BrewingRoutes
+    @Serializable data class Chart(val brewId: Long) : BrewingRoutes
 }
-
-///**
-// * Extension для NavGraphBuilder — позволяет добавлять навигацию
-// * из любого места графа.
-// */
-//fun NavGraphBuilder.brewListScreen(
-//    onBrewClick: (Long) -> Unit
-//) {
-//    composable(BrewRoutes.BREW_LIST) {
-//        BrewListScreen()
-//    }
-//}
 
 // Находится внутри модуля :features:brewing
 fun NavGraphBuilder.brewingGraph(navController: NavController) {
@@ -40,17 +28,16 @@ fun NavGraphBuilder.brewingGraph(navController: NavController) {
     ) {
         composable<BrewingRoutes.List> {
             BrewListRoute(
-                onChartClick = { batchId ->
-                    navController.navigateSafe(BrewingRoutes.Chart(batchId))
+                onChartClick = { brewId ->
+                    navController.navigateSafe(BrewingRoutes.Chart(brewId))
                 },
-                onDetailsClick = { batchId ->
-                    navController.navigateSafe(BrewingRoutes.Details(batchId))
+                onDetailsClick = { brewId ->
+                    navController.navigateSafe(BrewingRoutes.Details(brewId))
                 }
             )
         }
 
-        composable<BrewingRoutes.Details> { backStackEntry ->
-            //val details = backStackEntry.toRoute<BrewingRoutes.Details>()
+        composable<BrewingRoutes.Details> {
             BrewDetailsRoute(
                 onChartClick = { brewId ->
                     navController.navigateSafe(BrewingRoutes.Chart(brewId))
@@ -58,9 +45,8 @@ fun NavGraphBuilder.brewingGraph(navController: NavController) {
             )
         }
 
-        composable<BrewingRoutes.Chart> { backStackEntry ->
-            //val details = backStackEntry.toRoute<BrewingRoutes.Chart>()
-            BrewChartScreen()
+        composable<BrewingRoutes.Chart> {
+            BrewChartRoute()
         }
     }
 }

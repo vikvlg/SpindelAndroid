@@ -23,7 +23,7 @@ import ru.vik.spindel.core.devices.api.Device
 
 @Composable
 fun DeviceListScreen(
-    onSubItemClick: (batchId: Long) -> Unit,
+    onSubItemClick: (brewId: Long) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: DeviceViewModel = hiltViewModel()
 ) {
@@ -54,7 +54,7 @@ fun DeviceListScreen(
 @Composable
 fun DeviceItemRow(
     device: Device,
-    onItemClick: (batchId: Long) -> Unit
+    onItemClick: (brewId: Long) -> Unit
 ) {
     Card(
         modifier = Modifier
