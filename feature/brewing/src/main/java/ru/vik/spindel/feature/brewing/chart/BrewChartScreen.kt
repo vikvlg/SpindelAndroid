@@ -80,12 +80,17 @@ fun BrewChartScreen(
     val markerNotFoundText = stringResource(R.string.brewing_chart_marker_not_found)
 
     LaunchedEffect(uiState.metrics) {
-        if (uiState.metrics.isEmpty()) return@LaunchedEffect
-        val x = uiState.metrics.map { it.date.toChartX() }
-        modelProducer.runTransaction {
-            // Порядок важен: первая модель достаётся первому линейному слою, вторая — второму
-            lineModel { series(x = x, y = uiState.metrics.map { it.gravity }) }
-            lineModel { series(x = x, y = uiState.metrics.map { it.temperature }) }
+        if (uiState.metrics.isEmpty()) {
+            // Пустые данные: сбрасываем модель (пустую серию Vico не принимает),
+            // чтобы график не показывал устаревшие точки.
+            modelProducer.runTransaction { }
+        } else {
+            val x = uiState.metrics.map { it.date.toChartX() }
+            modelProducer.runTransaction {
+                // Порядок важен: первая модель достаётся первому линейному слою, вторая — второму
+                lineModel { series(x = x, y = uiState.metrics.map { it.gravity }) }
+                lineModel { series(x = x, y = uiState.metrics.map { it.temperature }) }
+            }
         }
     }
 
@@ -185,7 +190,8 @@ fun BrewChartScreen(
             modifier = Modifier.fillMaxSize(),
             placeholder = {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(stringResource(R.string.brewing_chart_loading))
+                    val resId = if (uiState.isLoading) R.string.brewing_chart_loading else R.string.brewing_chart_empty_data
+                    Text(stringResource(resId))
                 }
             }
         )
