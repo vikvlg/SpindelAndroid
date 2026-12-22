@@ -14,7 +14,7 @@ class DeviceRepositoryImpl @Inject constructor(
     override fun observeDevices(): Flow<List<Device>> = devicesLocalDs.observeDevices()
 
     override suspend fun refreshDevices(): Result<Unit> {
-        return devicesRemoteDs.getDeviceList().mapCatching { list ->
+        return devicesRemoteDs.getDeviceList().map { list ->
             devicesLocalDs.addDevices(list)
         }
     }

@@ -28,6 +28,7 @@ dependencies {
     implementation(project(":core:devices:api"))
     implementation(project(":core:metrics:api"))
     implementation(project(":core:metrics:testdata"))
+    implementation(project(":core:kotlin"))
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)

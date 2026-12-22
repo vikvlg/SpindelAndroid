@@ -2,6 +2,7 @@ package ru.vik.spindel.core.network.fake
 
 import jakarta.inject.Inject
 import ru.vik.spindel.core.brews.api.Brew
+import ru.vik.spindel.core.kotlin.suspendRunCatching
 import ru.vik.spindel.core.network.api.BrewsRemoteDataSource
 import java.time.LocalDateTime
 import kotlin.random.Random
@@ -14,20 +15,16 @@ class BrewsRemoteDataSourceFake @Inject constructor() : BrewsRemoteDataSource {
     private val brewList: MutableList<Brew> = mutableListOf(
     )
 
-    override suspend fun getBrew(brewId: Long): Result<Brew> {
-        val brew = brewList.find { it.id == brewId }
-        return if (brew != null)
-            Result.success(brew)
-        else
-            Result.failure(Exception("Не найдено"))
+    override suspend fun getBrew(brewId: Long): Result<Brew> = suspendRunCatching {
+        brewList.find { it.id == brewId } ?: throw NoSuchElementException("Варка с id=$brewId не найдена")
     }
 
-    override suspend fun getBrewList(): Result<List<Brew>> {
+    override suspend fun getBrewList(): Result<List<Brew>> = suspendRunCatching {
         simulateNetDelay()
 
         // Случайная ошибка
         if (Random.nextInt(10) == 0)
-            return Result.failure(Exception("Some random error"))
+            throw RuntimeException("Some random error")
 
         // Имитация ошибка сети, чтобы загрузка данных проходила не с первого раза.
         if (brewListRefreshCounter++ == 0L) {
@@ -45,6 +42,6 @@ class BrewsRemoteDataSourceFake @Inject constructor() : BrewsRemoteDataSource {
                 )
             )
         }
-        return Result.success(brewList)
+        brewList
     }
 }

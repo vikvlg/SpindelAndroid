@@ -1,6 +1,7 @@
 package ru.vik.spindel.core.network.fake
 
 import jakarta.inject.Inject
+import ru.vik.spindel.core.kotlin.suspendRunCatching
 import ru.vik.spindel.core.metrics.api.Metric
 import ru.vik.spindel.core.metrics.testdata.generateFermentationMetrics
 import ru.vik.spindel.core.metrics.testdata.generateTrashMetrics
@@ -13,7 +14,7 @@ import kotlin.random.Random
 class MetricsRemoteDataSourceFake @Inject constructor(
     private val brewDs: BrewsRemoteDataSource
 ) : MetricsRemoteDataSource {
-    override suspend fun getMetricList(brewId: Long?): Result<List<Metric>> {
+    override suspend fun getMetricList(brewId: Long?): Result<List<Metric>> = suspendRunCatching {
         simulateNetDelay()
         val startBrewTime = if (brewId != null) {
             var date: LocalDateTime? = null
@@ -33,6 +34,6 @@ class MetricsRemoteDataSourceFake @Inject constructor(
             metric.copy(id = baseIndex + index)
         }
 
-        return Result.success(reIdList)
+        reIdList
     }
 }

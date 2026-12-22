@@ -42,6 +42,7 @@ dependencies {
     implementation(project(":core:navigation"))
     implementation(project(":core:brews:api"))
     implementation(project(":core:metrics:api"))
+    implementation(project(":core:kotlin"))
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.appcompat)
