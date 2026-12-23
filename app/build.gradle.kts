@@ -20,7 +20,7 @@ android {
         versionCode = 1
         versionName = "1.0"
 
-        buildConfigField("String", "DB_NAME", "\"brews.db\"")
+        buildConfigField("String", "DATABASE_CONNECTION_STRING", "\"room:brews.db\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
