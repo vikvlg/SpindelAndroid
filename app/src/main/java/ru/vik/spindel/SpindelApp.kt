@@ -9,6 +9,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.navigation.NavDestination
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
@@ -22,9 +23,12 @@ import ru.vik.spindel.feature.rawdata.RawDataRoute
 
 @Composable
 fun SpindelApp(
+    navigator: ComposeAppNavigator,
     modifier: Modifier = Modifier,
 ) {
     val navController = rememberNavController()
+    // Привязка NavController к навигатору для ViewModel, инжектирующих AppNavigator
+    navigator.attach(navController)
 
     // Список вкладок, которые мы хотим показать в меню
     val tabs = listOf(
@@ -36,17 +40,20 @@ fun SpindelApp(
     Scaffold(
         bottomBar = {
             NavigationBar {
-                // Получаем текущий открытый маршрут для подсветки активной вкладки
+                // Отслеживаем текущий экран для подсветки активной вкладки
                 val navBackStackEntry by navController.currentBackStackEntryAsState()
-                val currentRoute = navBackStackEntry?.destination?.route
 
                 tabs.forEach { tab ->
+                    // Сравнение type-safe маршрута с текущим навигационным пунктом
+                    val selected = with(NavDestination) {
+                        navBackStackEntry?.destination?.hasRoute(tab.route::class) == true
+                    }
                     NavigationBarItem(
                         icon = { Icon(tab.icon, contentDescription = tab.title) },
                         label = { Text(tab.title) },
-                        selected = currentRoute == tab.route,
+                        selected = selected,
                         onClick = {
-                            if (currentRoute != tab.route) {
+                            if (!selected) {
                                 navController.navigate(tab.route) {
                                     // Очищаем стек до стартового экрана, чтобы избежать накопления вкладок
                                     popUpTo(navController.graph.findStartDestination().id) {

@@ -7,23 +7,28 @@ import androidx.compose.material.icons.filled.PropaneTank
 import androidx.compose.ui.graphics.vector.ImageVector
 import kotlinx.serialization.Serializable
 
-// Публичные маршруты, доступные любому модулю
+/**
+ * Публичные маршруты, доступные любому модулю.
+ * Каждый объект — корень (входная точка) своей фичи.
+ */
 sealed interface SharedRoutes {
 
-    // Вход в фичу пивоварения (только корень)
+    /** Корень фичи пивоварения. */
     @Serializable
     object BrewingRoot : SharedRoutes
 
+    /** Корень фичи устройств. */
     @Serializable
     object DeviceRoot : SharedRoutes
 
+    /** Корень фичи сырых данных (метрики). */
     @Serializable
     object RawDataRoot : SharedRoutes
 }
 
-// Описание вкладок нижнего меню
+/** Описание вкладок нижнего меню. */
 sealed class BottomTab(
-    val route: Any,
+    val route: SharedRoutes,
     val title: String,
     val icon: ImageVector
 ) {
@@ -33,8 +38,13 @@ sealed class BottomTab(
     object RawDataTab : BottomTab(SharedRoutes.RawDataRoot, "Метрики", Icons.Filled.DataArray)
 }
 
-// Интерфейс для управления навигацией, который можно внедрять в ViewModel
+/**
+ * Интерфейс для управления навигацией, который можно внедрять во ViewModel.
+ */
 interface AppNavigator {
+    /** Переход на указанный маршрут. */
     fun navigateTo(destination: SharedRoutes)
+
+    /** Возврат на предыдущий экран стека навигации. */
     fun navigateBack()
 }
