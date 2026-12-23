@@ -24,7 +24,6 @@ internal fun Metric.toMetricDto(brewId: Long?): MetricDto {
 
 internal fun List<Metric>.toMetricDto(brewId: Long): List<MetricDto> = map { it.toMetricDto(brewId) }
 
-
 internal fun DeviceDto.toDeviceDomain(): Device {
     return Device(id, name, brewId)
 }

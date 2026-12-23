@@ -9,9 +9,12 @@ import ru.vik.spindel.core.database.impl.model.BrewDto
 import ru.vik.spindel.core.database.impl.model.DeviceDto
 import ru.vik.spindel.core.database.impl.model.MetricDto
 
-/** Публичный конфиг БД. **/
+/** Конфигурация базы данных. **/
 interface CoreDatabaseConfig {
+    /** Имя файла базы данных. */
     val dbName: String
+
+    /** Флаг отладочной сборки: при `true` вместо миграций схема может быть пересоздана. */
     val isDebug: Boolean
 }
 
