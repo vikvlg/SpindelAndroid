@@ -20,6 +20,9 @@ android {
 }
 
 dependencies {
+    // NavDestination виден в публичной сигнатуре isPartOf(), поэтому api
+    api(libs.androidx.navigation.common)
+
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.material.icons.extended)

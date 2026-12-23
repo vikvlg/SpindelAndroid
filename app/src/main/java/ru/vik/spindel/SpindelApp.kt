@@ -9,14 +9,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.navigation.NavDestination
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.rememberNavController
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
 import ru.vik.spindel.core.navigation.BottomTab
 import ru.vik.spindel.core.navigation.SharedRoutes
+import ru.vik.spindel.core.navigation.isPartOf
 import ru.vik.spindel.feature.brewing.brewingGraph
 import ru.vik.spindel.feature.devices.DeviceListScreen
 import ru.vik.spindel.feature.rawdata.RawDataRoute
@@ -44,10 +44,9 @@ fun SpindelApp(
                 val navBackStackEntry by navController.currentBackStackEntryAsState()
 
                 tabs.forEach { tab ->
-                    // Сравнение type-safe маршрута с текущим навигационным пунктом
-                    val selected = with(NavDestination) {
-                        navBackStackEntry?.destination?.hasRoute(tab.route::class) == true
-                    }
+                    // Сравнение type-safe маршрута с текущим навигационным пунктом,
+                    // включая вложенные графы фич (например, BrewingRoot)
+                    val selected = navBackStackEntry?.destination?.isPartOf(tab.route) == true
                     NavigationBarItem(
                         icon = { Icon(tab.icon, contentDescription = tab.title) },
                         label = { Text(tab.title) },
