@@ -9,7 +9,7 @@ import ru.vik.spindel.core.network.api.DevicesRemoteDataSource
 
 class DeviceRepositoryImpl @Inject constructor(
     private val devicesLocalDs: DevicesLocalDataSource,
-    private val devicesRemoteDs: DevicesRemoteDataSource
+    private val devicesRemoteDs: DevicesRemoteDataSource,
 ) : DeviceRepository {
     override fun observeDevices(): Flow<List<Device>> = devicesLocalDs.observeDevices()
 
