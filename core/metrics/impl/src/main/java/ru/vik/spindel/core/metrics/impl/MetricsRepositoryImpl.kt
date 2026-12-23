@@ -10,7 +10,7 @@ import ru.vik.spindel.core.network.api.MetricsRemoteDataSource
 
 class MetricsRepositoryImpl @Inject constructor(
     private val metricsLocalDs: MetricsLocalDataSource,
-    private val metricsRemoteDs: MetricsRemoteDataSource
+    private val metricsRemoteDs: MetricsRemoteDataSource,
 ) : MetricsRepository {
     override fun observeMetrics(brewId: Long?): Flow<List<Metric>> = metricsLocalDs.observeMetrics(brewId)
 
