@@ -12,8 +12,6 @@ android {
 
     defaultConfig {
         minSdk = 29
-
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
@@ -23,16 +21,12 @@ android {
 }
 
 dependencies {
+    implementation(project(":core:database:api"))
     implementation(project(":core:brews:api"))
     implementation(project(":core:devices:api"))
     implementation(project(":core:metrics:api"))
     implementation(project(":core:metrics:testdata"))
-    implementation(project(":core:database:api"))
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
-
-    testImplementation(libs.junit)
-    androidTestImplementation(libs.androidx.espresso.core)
-    androidTestImplementation(libs.androidx.junit)
 }
