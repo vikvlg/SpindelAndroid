@@ -23,6 +23,7 @@ dependencies {
     implementation(project(":core:metrics:api"))
     implementation(project(":core:database:api"))
     implementation(project(":core:network:api"))
+    implementation(project(":core:kotlin"))
 
     implementation(libs.jakarta.inject)
     implementation(libs.hilt.android)

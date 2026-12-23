@@ -24,6 +24,7 @@ dependencies {
     implementation(project(":core:devices:api"))
     implementation(project(":core:database:api"))
     implementation(project(":core:network:api"))
+    implementation(project(":core:kotlin"))
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
