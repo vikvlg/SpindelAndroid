@@ -13,7 +13,7 @@ class MetricsLocalDataSourceImpl @Inject internal constructor(
     private val metricDao: MetricDao,
 ) : MetricsLocalDataSource {
     override fun observeMetrics(brewId: Long?): Flow<List<Metric>> {
-        return metricDao.observe(brewId).map (List<MetricDto>::toMetricDomain )
+        return metricDao.observe(brewId).map(List<MetricDto>::toMetricDomain)
     }
 
     override suspend fun addMetrics(

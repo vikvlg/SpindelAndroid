@@ -5,15 +5,14 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import jakarta.inject.Singleton
-import ru.vik.spindel.core.database.impl.CoreDatabaseConfig
+import ru.vik.spindel.core.database.api.StorageConfig
 
 @Module
 @InstallIn(SingletonComponent::class)
 object AppConfigModule {
     @Singleton
     @Provides
-    fun provideDatabaseConfig(): CoreDatabaseConfig = object : CoreDatabaseConfig {
-        override val dbName: String = BuildConfig.DB_NAME
-        override val isDebug: Boolean = BuildConfig.DEBUG
+    fun provideStorageConfig(): StorageConfig = object : StorageConfig {
+        override val connectionString: String = BuildConfig.DATABASE_CONNECTION_STRING
     }
 }

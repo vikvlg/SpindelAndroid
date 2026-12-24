@@ -70,7 +70,7 @@ fun generateFermentationMetrics(
  * @param originalGravity начальная плотность, °P (10–16)
  * @param attenuationPercent кажущаяся степень сбраживания, % (70–90)
  * @param durationDays продолжительность брожения, сутки (10–21)
- * @param startTemperature температура сусла в начале брожения, °C (20–30)
+ * @param startTemperature температура сусла в начале брожения, °C (22–30)
  * @param targetTemperature целевая температура брожения, °C (10–20)
  * @param random источник случайных чисел; с фиксированным seed результат воспроизводим
  */

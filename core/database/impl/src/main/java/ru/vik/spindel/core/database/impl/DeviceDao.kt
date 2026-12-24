@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.Flow
 import ru.vik.spindel.core.database.impl.model.DeviceDto
 
 @Dao
-interface DeviceDao {
+internal interface DeviceDao {
     @Insert
     suspend fun insert(device: DeviceDto)
 

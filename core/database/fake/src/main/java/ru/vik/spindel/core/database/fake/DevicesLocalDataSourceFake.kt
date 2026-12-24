@@ -1,5 +1,6 @@
 package ru.vik.spindel.core.database.fake
 
+import jakarta.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -10,7 +11,7 @@ import kotlinx.coroutines.sync.withLock
 import ru.vik.spindel.core.database.api.DevicesLocalDataSource
 import ru.vik.spindel.core.devices.api.Device
 
-class DevicesLocalDataSourceFake : DevicesLocalDataSource {
+class DevicesLocalDataSourceFake @Inject constructor() : DevicesLocalDataSource {
     private var deviceKey: Long = 0
     private val deviceList: List<Device> = listOf(
         Device(++deviceKey, "Первый"),
@@ -27,8 +28,8 @@ class DevicesLocalDataSourceFake : DevicesLocalDataSource {
 
     override suspend fun addDevice(device: Device) {
         mutex.withLock {
-            if (-1 == devicesState.value.indexOfFirst { it.name == device.name })
-                devicesState.update { it + device }
+            if (devicesState.value.none { it.name == device.name })
+                devicesState.update { it + device.copy(id = ++deviceKey) }
         }
     }
 
@@ -38,7 +39,7 @@ class DevicesLocalDataSourceFake : DevicesLocalDataSource {
             val updatedList = list
                 // Простенький фильтр дублей по имени
                 .filter { device ->
-                    -1 == currentList.indexOfFirst { it.name == device.name }
+                    currentList.none { it.name == device.name }
                 }.map { device ->
                     device.copy(id = ++deviceKey)
                 }
