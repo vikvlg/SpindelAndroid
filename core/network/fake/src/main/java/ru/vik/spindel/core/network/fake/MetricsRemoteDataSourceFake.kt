@@ -36,4 +36,14 @@ class MetricsRemoteDataSourceFake @Inject constructor(
 
         reIdList
     }
+
+    override suspend fun removeMetrics(ids: List<Long>): Result<Unit> = suspendRunCatching {
+        simulateNetDelay()
+        // THINKING 2026.12.28: Дополнить функцию если понадобится для тестов.
+    }
+
+    override suspend fun updateBrewId(ids: List<Long>, brewId: Long?): Result<Unit> = suspendRunCatching {
+        simulateNetDelay()
+        // THINKING 2026.12.28: Дополнить функцию если понадобится для тестов.
+    }
 }
