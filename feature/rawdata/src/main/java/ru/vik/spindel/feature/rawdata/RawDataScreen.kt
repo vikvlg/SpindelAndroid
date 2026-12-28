@@ -264,6 +264,10 @@ private fun BottomBar(
                 onCancel = {
                     onIntent(RawDataIntent.ExitRangeMode(cancel = true))
                 },
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .padding(start = SCROLL_TO_TOP_RESERVED_HORIZONTAL_PADDING, end = SCROLL_TO_TOP_RESERVED_WIDTH + SCROLL_TO_TOP_RESERVED_HORIZONTAL_PADDING)
+                    .fillMaxWidth(),
             )
         } else {
             FloatingSelectionInfo(
@@ -307,10 +311,11 @@ private fun FloatingRangedSelectionInfo(
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             shadowElevation = 6.dp,
+            modifier = Modifier.padding(end = 16.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(6.dp)
+                modifier = Modifier.padding(6.dp).fillMaxWidth()
             ) {
                 FilledTonalIconButton(
                     onClick = onCancel,
@@ -330,7 +335,8 @@ private fun FloatingRangedSelectionInfo(
                     text = text,
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(horizontal = 16.dp)
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 16.dp).weight(1f)
                 )
                 Button(
                     onClick = onConfirm,

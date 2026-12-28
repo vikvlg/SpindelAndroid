@@ -198,7 +198,7 @@ class RawDataViewModel @Inject constructor(
      */
     private fun loadBrewMetrics(brew: BrewUi?) {
         viewModelScope.launch {
-            _uiState.update { it.setMetricsIsLoading() }
+            _uiState.update { it.initMetricsLoading() }
             // refreshMetrics может вернуть Result.failure либо бросить исключение -
             // в обоих случаях снимаем флаг загрузки, иначе UI останется с вечным спиннером.
             val outcome = runCatching { metricsRepository.refreshMetrics(brew?.id) }
@@ -301,9 +301,13 @@ private fun RawDataState.clearMetrics(): RawDataState = copy(
     metrics = MetricsState(),
 )
 
-/** Устанавливает флаг загрузки списка метрик. **/
-private fun RawDataState.setMetricsIsLoading(): RawDataState = copy(
+/**
+ * Инициализирует процесс загрузки списка метрик.
+ * Устанавливает флаг загрузки списка метрик.
+ */
+private fun RawDataState.initMetricsLoading(): RawDataState = copy(
     metrics = MetricsState().copy(isLoading = true),
+    rangeSelection = RangeSelectionState.NotActive,
 )
 
 /** Устанавливает список метрик, снимает флаг загрузки. **/
