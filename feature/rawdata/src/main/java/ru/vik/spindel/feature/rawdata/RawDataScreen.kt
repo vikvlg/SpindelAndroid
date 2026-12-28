@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilledTonalIconButton
@@ -35,6 +36,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -70,6 +72,15 @@ internal const val SCROLL_TO_TOP_THRESHOLD = 10
 
 /** При режиме снятия выделения по диапазону, для выделения используем цвет [DataTableColors.selectedRowBackground] с заданной альфой. **/
 internal const val RANGE_SELECTION_ALPHA = 0.5f
+
+/** Резервируемая ширина под кнопку "наверх" справа от информационной панели. **/
+private val SCROLL_TO_TOP_RESERVED_WIDTH = 40.dp
+
+/** Резервируемый горизонтальный отступ кнопки "наверх". **/
+private val SCROLL_TO_TOP_RESERVED_HORIZONTAL_PADDING = 4.dp
+
+/** Ширина зеркальной кнопки внутри плашки выделения. **/
+private val SELECTION_BUTTON_WIDTH = SCROLL_TO_TOP_RESERVED_WIDTH
 
 @Composable
 fun RawDataRoute(viewModel: RawDataViewModel = hiltViewModel()) {
@@ -218,6 +229,18 @@ private fun BottomBar(
         derivedStateOf { tableState.firstVisibleRowIndex > SCROLL_TO_TOP_THRESHOLD }
     }
 
+    // Перемещение между выделенными строками
+    val scrollToSelection: () -> Unit = {
+        scope.launch {
+            tableState.animateScrollToNextMatchingRow(state.metrics.list) { metric ->
+                metric.id in state.metrics.selected
+            }
+        }
+    }
+    // Пакетное действие
+    val batchAction: () -> Unit = {
+    }
+
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -234,21 +257,17 @@ private fun BottomBar(
                 onCancel = {
                     onIntent(RawDataIntent.ExitRangeMode(cancel = true))
                 },
-                modifier = Modifier.align(Alignment.Center),
             )
         } else {
             FloatingSelectionInfo(
                 visible = state.metrics.selected.isNotEmpty(),
                 text = stringResource(R.string.rawdata_selection_info, state.metrics.selected.size),
-                onClick = {
-                    // Перемещение между выделенными строками
-                    scope.launch {
-                        tableState.animateScrollToNextMatchingRow(state.metrics.list) { metric ->
-                            metric.id in state.metrics.selected
-                        }
-                    }
-                },
-                modifier = Modifier.align(Alignment.Center),
+                onScrollToSelection = scrollToSelection,
+                onBatchAction = batchAction,
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .padding(start = SCROLL_TO_TOP_RESERVED_HORIZONTAL_PADDING, end = SCROLL_TO_TOP_RESERVED_WIDTH + SCROLL_TO_TOP_RESERVED_HORIZONTAL_PADDING)
+                    .fillMaxWidth(),
             )
         }
         ScrollToTopButton(
@@ -332,7 +351,8 @@ private fun FloatingRangedSelectionInfo(
 private fun FloatingSelectionInfo(
     visible: Boolean,
     text: String,
-    onClick: () -> Unit,
+    onScrollToSelection: () -> Unit,
+    onBatchAction: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     AnimatedVisibility(
@@ -341,16 +361,44 @@ private fun FloatingSelectionInfo(
         enter = fadeIn(),
         exit = fadeOut(),
     ) {
-        Card {
-            Text(
-                text = text,
-                modifier = Modifier
-                    .height(40.dp)
-                    .padding(horizontal = 16.dp)
-                    .wrapContentHeight(Alignment.CenterVertically)
-                    .clickable(onClick = onClick)
+        Row {
+            BatchActionButton(
+                onClick = onBatchAction,
             )
+            Card(modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .clickable(
+                    onClick = onScrollToSelection,
+                    onClickLabel = stringResource(R.string.rawdata_scroll_to_selection_action),
+                ),
+            ) {
+                Text(
+                    text = text,
+                    modifier = Modifier
+                        .height(40.dp)
+                        .wrapContentHeight(Alignment.CenterVertically)
+                        .align(Alignment.CenterHorizontally)
+                )
+            }
         }
+    }
+}
+
+/** Кнопка пакетной обработки метрик — зеркальное отображение [ScrollToTopButton]. **/
+@Composable
+private fun BatchActionButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    SmallFloatingActionButton(
+        onClick = onClick,
+        modifier = modifier.size(SELECTION_BUTTON_WIDTH),
+    ) {
+        Icon(
+            imageVector = Icons.Filled.MoreVert,
+            contentDescription = stringResource(R.string.rawdata_batch_action),
+        )
     }
 }
 

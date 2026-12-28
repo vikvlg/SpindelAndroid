@@ -2,7 +2,9 @@
 <resources>
     <string name="rawdata_debug_size_summary">Это таблица на %d строк</string>
 
-    <string name="rawdata_selection_info">Выделено строк: %d</string>
+    <string name="rawdata_selection_info">Выделено: %d</string>
+    <string name="rawdata_batch_action">Пакетная обработка метрик</string>
+    <string name="rawdata_scroll_to_selection_action">Переход к следующей выделенной строке</string>
     <string name="rawdata_selector_action">Дважды нажмите, чтобы выбрать варку</string>
     <string name="rawdata_range_select_info">Выбрано: %d</string>
     <string name="rawdata_range_select_cancel_action">Выйти из режима выбора по диапазону</string>
