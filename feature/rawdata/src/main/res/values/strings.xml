@@ -4,6 +4,10 @@
 
     <string name="rawdata_selection_info">Выделено: %d</string>
     <string name="rawdata_batch_action">Пакетная обработка метрик</string>
+    <string name="rawdata_batch_action_sheet_title">Действия с метриками</string>
+    <string name="rawdata_batch_action_change_brew">Изменить варку метрик</string>
+    <string name="rawdata_batch_action_delete">Удалить метрики</string>
+    <string name="rawdata_batch_action_clear_selection">Очистить выделение</string>
     <string name="rawdata_scroll_to_selection_action">Переход к следующей выделенной строке</string>
     <string name="rawdata_selector_action">Дважды нажмите, чтобы выбрать варку</string>
     <string name="rawdata_range_select_info">Выбрано: %d</string>

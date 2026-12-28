@@ -46,6 +46,7 @@ class RawDataViewModel @Inject constructor(
             is RawDataIntent.SelectBrew -> onSelectBrew(intent.selection)
             is RawDataIntent.RowLongClick -> onEnterRangeSelectionMode(intent.metric)
             is RawDataIntent.ExitRangeMode -> onExitRangeMode(intent.cancel)
+            is RawDataIntent.BatchAction -> onBatchAction(intent.action)
         }
     }
 
@@ -142,6 +143,28 @@ class RawDataViewModel @Inject constructor(
                 )
             }
         }
+    }
+
+    /** Обработка пакетного действия по выделенным метрикам. **/
+    private fun onBatchAction(action: BatchActionType) {
+        when (action) {
+            BatchActionType.ChangeBrew -> onBatchChangeBrew()
+            BatchActionType.Delete -> onBatchDelete()
+            BatchActionType.ClearSelection -> onBatchClearSelection()
+        }
+    }
+
+    /** TODO Заглушка: изменение варки для выделенных метрик. **/
+    private fun onBatchChangeBrew() {
+    }
+
+    /** TODO Заглушка: удаление выделенных метрик. **/
+    private fun onBatchDelete() {
+    }
+
+    /** Очистка выделения. **/
+    private fun onBatchClearSelection() {
+        _uiState.update { state -> state.copy(metrics =  state.metrics.copy(selected = emptySet())) }
     }
 
     /** Очистка списка метрик, когда варка не выбрана. **/

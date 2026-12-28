@@ -108,6 +108,7 @@ fun RawDataScreen(
     val tableState = rememberDataTableState()
     val columns = rememberMetricsColumns()
     var showBrewPicker by rememberSaveable { mutableStateOf(false) }
+    var showBatchActionMenu by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -154,6 +155,7 @@ fun RawDataScreen(
                     state = state,
                     tableState = tableState,
                     onIntent = onIntent,
+                    onBatchAction = { showBatchActionMenu = true },
                     modifier = Modifier.align(Alignment.BottomCenter)
                 )
             }
@@ -167,6 +169,13 @@ fun RawDataScreen(
             unassignedCount = state.brewPicker.unassignedCount,
             onSelect = { onIntent(RawDataIntent.SelectBrew(it)) },
             onDismiss = { showBrewPicker = false },
+        )
+    }
+
+    if (showBatchActionMenu) {
+        BatchActionSheet(
+            onAction = { action -> onIntent(RawDataIntent.BatchAction(action)) },
+            onDismiss = { showBatchActionMenu = false },
         )
     }
 }
@@ -222,6 +231,7 @@ private fun BottomBar(
     state: RawDataState,
     tableState: DataTableState,
     onIntent: (intent: RawDataIntent) -> Unit,
+    onBatchAction: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
@@ -236,9 +246,6 @@ private fun BottomBar(
                 metric.id in state.metrics.selected
             }
         }
-    }
-    // Пакетное действие
-    val batchAction: () -> Unit = {
     }
 
     Box(
@@ -263,7 +270,7 @@ private fun BottomBar(
                 visible = state.metrics.selected.isNotEmpty(),
                 text = stringResource(R.string.rawdata_selection_info, state.metrics.selected.size),
                 onScrollToSelection = scrollToSelection,
-                onBatchAction = batchAction,
+                onBatchAction = onBatchAction,
                 modifier = Modifier
                     .align(Alignment.CenterStart)
                     .padding(start = SCROLL_TO_TOP_RESERVED_HORIZONTAL_PADDING, end = SCROLL_TO_TOP_RESERVED_WIDTH + SCROLL_TO_TOP_RESERVED_HORIZONTAL_PADDING)
