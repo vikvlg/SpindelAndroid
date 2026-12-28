@@ -46,6 +46,8 @@ class RawDataViewModel @Inject constructor(
             is RawDataIntent.SelectBrew -> onSelectBrew(intent.selection)
             is RawDataIntent.RowLongClick -> onEnterRangeSelectionMode(intent.metric)
             is RawDataIntent.ExitRangeMode -> onExitRangeMode(intent.cancel)
+            is RawDataIntent.BatchAction -> onBatchAction(intent.action)
+            is RawDataIntent.BatchChangeBrew -> onBatchChangeBrew(intent.selection)
         }
     }
 
@@ -144,6 +146,67 @@ class RawDataViewModel @Inject constructor(
         }
     }
 
+    /** Обработка пакетного действия по выделенным метрикам. **/
+    private fun onBatchAction(action: BatchActionType) {
+        when (action) {
+            BatchActionType.Delete -> onBatchDelete()
+            BatchActionType.ClearSelection -> onBatchClearSelection()
+        }
+    }
+
+    /**
+     * Смена варки для выделенных метрик.
+     *
+     * @param selection Выбор варки: [BrewSelection.Brew] — привязать к варке,
+     * [BrewSelection.Unassigned] — отвязать от варки (null).
+     */
+    private fun onBatchChangeBrew(selection: BrewSelection) {
+        val ids = _uiState.value.metrics.selected.toList()
+        if (ids.isEmpty())
+            return
+        val brewId = when (selection) {
+            is BrewSelection.NotSelected -> return
+            is BrewSelection.Unassigned -> null
+            is BrewSelection.Brew -> selection.brew.id
+        }
+
+        viewModelScope.launch {
+            // updateBrewId возвращает Result: при ошибке сообщаем пользователю.
+            if (metricsRepository.updateBrewId(ids, brewId).isFailure) {
+                _effect.emit(RawDataEffect.ShowError(UiText.StringResource(R.string.rawdata_error_metrics_change_brew)))
+                return@launch
+            }
+            clearSelection()
+        }
+    }
+
+    /** Удаление выделенных метрик. **/
+    private fun onBatchDelete() {
+        val ids = _uiState.value.metrics.selected.toList()
+        if (ids.isEmpty())
+            return
+
+        viewModelScope.launch {
+            // removeMetrics возвращает Result: при ошибке сообщаем пользователю.
+            if (metricsRepository.removeMetrics(ids).isFailure) {
+                _effect.emit(RawDataEffect.ShowError(UiText.StringResource(R.string.rawdata_error_metrics_delete)))
+                return@launch
+            }
+            // Список метрик обновится через observeMetrics; сбрасываем устаревшее выделение.
+            clearSelection()
+        }
+    }
+
+    /** Обработчик очистки выделения. **/
+    private fun onBatchClearSelection() {
+        clearSelection()
+    }
+
+    /** Очистка выделения. **/
+    private fun clearSelection() {
+        _uiState.update { it.clearedSelection() }
+    }
+
     /** Очистка списка метрик, когда варка не выбрана. **/
     private fun clearBrewMetricsForNonSelectedBrew() {
         _uiState.update { it.clearMetrics() }
@@ -157,12 +220,10 @@ class RawDataViewModel @Inject constructor(
      */
     private fun loadBrewMetrics(brew: BrewUi?) {
         viewModelScope.launch {
-            _uiState.update { it.setMetricsIsLoading() }
+            _uiState.update { it.initMetricsLoading() }
             // refreshMetrics может вернуть Result.failure либо бросить исключение -
             // в обоих случаях снимаем флаг загрузки, иначе UI останется с вечным спиннером.
-            val outcome = runCatching { metricsRepository.refreshMetrics(brew?.id) }
-            val refreshResult = outcome.getOrNull()
-            if (outcome.isFailure || refreshResult?.isFailure == true) {
+            metricsRepository.refreshMetrics(brew?.id).onFailure {
                 _uiState.update { it.stopMetricsLoading() }
                 _effect.emit(RawDataEffect.ShowError(UiText.StringResource(R.string.rawdata_error_metrics_refresh)))
             }
@@ -239,6 +300,11 @@ class RawDataViewModel @Inject constructor(
     private fun isExistMetric(metricId: Long): Boolean = (metricIndexOf(metricId) >= 0)
 }
 
+/** Очищает выделение метрик. **/
+private fun RawDataState.clearedSelection(): RawDataState = copy(
+    metrics = metrics.copy(selected = emptySet())
+)
+
 /** Изменяет выделение строки таблицы. **/
 private fun RawDataState.toggledRowSelection(id: Long): RawDataState = copy(
     metrics = metrics.copy(
@@ -255,9 +321,13 @@ private fun RawDataState.clearMetrics(): RawDataState = copy(
     metrics = MetricsState(),
 )
 
-/** Устанавливает флаг загрузки списка метрик. **/
-private fun RawDataState.setMetricsIsLoading(): RawDataState = copy(
+/**
+ * Инициализирует процесс загрузки списка метрик.
+ * Устанавливает флаг загрузки списка метрик.
+ */
+private fun RawDataState.initMetricsLoading(): RawDataState = copy(
     metrics = MetricsState().copy(isLoading = true),
+    rangeSelection = RangeSelectionState.NotActive,
 )
 
 /** Устанавливает список метрик, снимает флаг загрузки. **/

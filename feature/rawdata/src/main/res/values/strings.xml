@@ -2,7 +2,13 @@
 <resources>
     <string name="rawdata_debug_size_summary">Это таблица на %d строк</string>
 
-    <string name="rawdata_selection_info">Выделено строк: %d</string>
+    <string name="rawdata_selection_info">Выделено: %d</string>
+    <string name="rawdata_batch_action">Пакетная обработка метрик</string>
+    <string name="rawdata_batch_action_sheet_title">Действия с метриками</string>
+    <string name="rawdata_batch_action_change_brew">Изменить варку метрик</string>
+    <string name="rawdata_batch_action_delete">Удалить метрики</string>
+    <string name="rawdata_batch_action_clear_selection">Очистить выделение</string>
+    <string name="rawdata_scroll_to_selection_action">Переход к следующей выделенной строке</string>
     <string name="rawdata_selector_action">Дважды нажмите, чтобы выбрать варку</string>
     <string name="rawdata_range_select_info">Выбрано: %d</string>
     <string name="rawdata_range_select_cancel_action">Выйти из режима выбора по диапазону</string>
@@ -31,6 +37,8 @@
     <string name="rawdata_error_brews_load">Не удалось загрузить список варок</string>
     <string name="rawdata_error_metrics_load">Не удалось загрузить метрики</string>
     <string name="rawdata_error_metrics_refresh">Не удалось обновить метрики</string>
+    <string name="rawdata_error_metrics_delete">Не удалось удалить метрики</string>
+    <string name="rawdata_error_metrics_change_brew">Не удалось изменить варку метрик</string>
     <string name="rawdata_metrics_count">Метрик: %d</string>
 
 </resources>

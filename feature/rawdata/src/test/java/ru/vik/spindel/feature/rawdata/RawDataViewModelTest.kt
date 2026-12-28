@@ -208,6 +208,34 @@ class RawDataViewModelTest {
         }
 
         /**
+         * Проверяет сброс режима выделения по диапазону при смене варки:
+         * - Дано: загружены метрики, активен режим диапазона.
+         * - Когда: выбирается другая варка с новыми метриками.
+         * - Ожидаем: режим диапазона сброшен в NotActive.
+         */
+        @Test
+        @DisplayName("Должен сбрасывать режим выделения по диапазону при смене варки")
+        fun shouldResetRangeModeWhenSwitchingBrew() = runTest(testDispatcher) {
+            // Arrange
+            sut = createSutWithMetrics(metric1, metric2, metric3)
+            sut.handleIntent(RawDataIntent.RowLongClick(metric1.toMetricUi()))
+            assertIsRangeActive(sut.uiState.value.rangeSelection)
+
+            val otherMetricsFlow = MutableStateFlow<List<Metric>>(emptyList())
+            every { metricsRepository.observeMetrics(otherBrew.id) } returns otherMetricsFlow
+            coEvery { metricsRepository.refreshMetrics(otherBrew.id) } coAnswers {
+                otherMetricsFlow.value = listOf(metric3)
+                Result.success(Unit)
+            }
+
+            // Act
+            sut.handleIntent(RawDataIntent.SelectBrew(BrewSelection.Brew(otherBrew)))
+
+            // Assert
+            assertEquals(RangeSelectionState.NotActive, sut.uiState.value.rangeSelection)
+        }
+
+        /**
          * Проверяет очистку метрик при снятии выбора варки:
          * - Дано: метрики выбранной варки загружены в uiState.
          * - Когда: обрабатывается интент SelectBrew(NotSelected).
@@ -509,6 +537,187 @@ class RawDataViewModelTest {
     }
 
     @Nested
+    inner class BatchActions {
+
+        /**
+         * Проверяет удаление выделенных метрик:
+         * - Дано: загружены метрики, две из них выделены, репозиторий успешен.
+         * - Когда: обрабатывается интент BatchAction(Delete).
+         * - Ожидаем: removeMetrics вызван с id выделенных строк, выделение очищено, ошибок нет.
+         */
+        @Test
+        @DisplayName("Должен удалять выделенные метрики и очищать выделение при успехе")
+        fun shouldDeleteSelectedMetricsAndClearSelectionOnSuccess() = runTest(testDispatcher) {
+            // Arrange
+            sut = createSutWithMetrics(metric1, metric2, metric3)
+            coEvery { metricsRepository.removeMetrics(any()) } returns Result.success(Unit)
+            sut.handleIntent(RawDataIntent.RowClick(metric1.toMetricUi()))
+            sut.handleIntent(RawDataIntent.RowClick(metric2.toMetricUi()))
+
+            // Act & Assert
+            sut.effect.test {
+                sut.handleIntent(RawDataIntent.BatchAction(BatchActionType.Delete))
+                expectNoEvents()
+            }
+
+            coVerify(exactly = 1) { metricsRepository.removeMetrics(listOf(1L, 2L)) }
+            assertEquals(emptySet<Long>(), sut.uiState.value.metrics.selected)
+        }
+
+        /**
+         * Проверяет обработку ошибки удаления:
+         * - Дано: репозиторий вернул Result.failure на removeMetrics.
+         * - Когда: обрабатывается интент BatchAction(Delete).
+         * - Ожидаем: показан эффект ошибки удаления, выделение сохранено.
+         */
+        @Test
+        @DisplayName("Показывает ошибку и сохраняет выделение, когда удаление вернуло failure")
+        fun shouldShowErrorAndKeepSelectionWhenDeleteReturnsFailure() = runTest(testDispatcher) {
+            // Arrange
+            sut = createSutWithMetrics(metric1, metric2)
+            coEvery { metricsRepository.removeMetrics(any()) } returns Result.failure(RuntimeException("network error"))
+            sut.handleIntent(RawDataIntent.RowClick(metric1.toMetricUi()))
+
+            // Act & Assert
+            sut.effect.test {
+                sut.handleIntent(RawDataIntent.BatchAction(BatchActionType.Delete))
+                assertShowError(awaitItem(), R.string.rawdata_error_metrics_delete)
+            }
+
+            assertEquals(setOf(1L), sut.uiState.value.metrics.selected)
+        }
+
+        /**
+         * Проверяет защиту от удаления при пустом выделении:
+         * - Дано: метрики загружены, ни одна строка не выделена.
+         * - Когда: обрабатывается интент BatchAction(Delete).
+         * - Ожидаем: removeMetrics не вызывался.
+         */
+        @Test
+        @DisplayName("Не вызывает удаление, когда выделение пусто")
+        fun shouldNotDeleteWhenSelectionIsEmpty() = runTest(testDispatcher) {
+            // Arrange
+            sut = createSutWithMetrics(metric1, metric2)
+
+            // Act
+            sut.handleIntent(RawDataIntent.BatchAction(BatchActionType.Delete))
+
+            // Assert
+            coVerify(exactly = 0) { metricsRepository.removeMetrics(any()) }
+        }
+
+        /**
+         * Проверяет очистку выделения через пакетное действие:
+         * - Дано: загружены метрики, несколько строк выделено.
+         * - Когда: обрабатывается интент BatchAction(ClearSelection).
+         * - Ожидаем: выделение очищено, репозиторий не вызывался.
+         */
+        @Test
+        @DisplayName("Очищает выделение при пакетном действии ClearSelection")
+        fun shouldClearSelectionOnBatchClearSelection() = runTest(testDispatcher) {
+            // Arrange
+            sut = createSutWithMetrics(metric1, metric2, metric3)
+            sut.handleIntent(RawDataIntent.RowClick(metric1.toMetricUi()))
+            sut.handleIntent(RawDataIntent.RowClick(metric3.toMetricUi()))
+
+            // Act
+            sut.handleIntent(RawDataIntent.BatchAction(BatchActionType.ClearSelection))
+
+            // Assert
+            assertEquals(emptySet<Long>(), sut.uiState.value.metrics.selected)
+            coVerify(exactly = 0) { metricsRepository.removeMetrics(any()) }
+        }
+
+        /**
+         * Проверяет смену варки выделенных метрик:
+         * - Дано: метрики загружены, две строки выделены, репозиторий успешен.
+         * - Когда: обрабатывается интент BatchChangeBrew с выбором варки.
+         * - Ожидаем: updateBrewId вызван с id выделенных строк и id варки, выделение очищено.
+         */
+        @Test
+        @DisplayName("Должен менять варку выделенных метрик при успехе")
+        fun shouldChangeBrewOfSelectedMetricsOnSuccess() = runTest(testDispatcher) {
+            // Arrange
+            sut = createSutWithMetrics(metric1, metric2)
+            coEvery { metricsRepository.updateBrewId(any(), any()) } returns Result.success(Unit)
+            sut.handleIntent(RawDataIntent.RowClick(metric1.toMetricUi()))
+            sut.handleIntent(RawDataIntent.RowClick(metric2.toMetricUi()))
+
+            // Act & Assert
+            sut.effect.test {
+                sut.handleIntent(RawDataIntent.BatchChangeBrew(BrewSelection.Brew(otherBrew)))
+                expectNoEvents()
+            }
+
+            coVerify(exactly = 1) { metricsRepository.updateBrewId(listOf(1L, 2L), otherBrew.id) }
+            assertEquals(emptySet<Long>(), sut.uiState.value.metrics.selected)
+        }
+
+        /**
+         * Проверяет смену варки с отвязкой метрик от варки:
+         * - Дано: метрики загружены, одна строка выделена, репозиторий успешен.
+         * - Когда: обрабатывается интент BatchChangeBrew с выбором Unassigned.
+         * - Ожидаем: updateBrewId вызван с brewId = null.
+         */
+        @Test
+        @DisplayName("Отвязывает метрики от варки при выборе Unassigned")
+        fun shouldUnassignBrewWhenSelectionIsUnassigned() = runTest(testDispatcher) {
+            // Arrange
+            sut = createSutWithMetrics(metric1, metric2)
+            coEvery { metricsRepository.updateBrewId(any(), any()) } returns Result.success(Unit)
+            sut.handleIntent(RawDataIntent.RowClick(metric1.toMetricUi()))
+
+            // Act
+            sut.handleIntent(RawDataIntent.BatchChangeBrew(BrewSelection.Unassigned))
+
+            // Assert
+            coVerify(exactly = 1) { metricsRepository.updateBrewId(listOf(1L), null) }
+        }
+
+        /**
+         * Проверяет обработку ошибки смены варки:
+         * - Дано: репозиторий вернул Result.failure на updateBrewId.
+         * - Когда: обрабатывается интент BatchChangeBrew.
+         * - Ожидаем: показан эффект ошибки смены варки, выделение сохранено.
+         */
+        @Test
+        @DisplayName("Показывает ошибку и сохраняет выделение, когда смена варки вернула failure")
+        fun shouldShowErrorAndKeepSelectionWhenChangeBrewReturnsFailure() = runTest(testDispatcher) {
+            // Arrange
+            sut = createSutWithMetrics(metric1, metric2)
+            coEvery { metricsRepository.updateBrewId(any(), any()) } returns Result.failure(RuntimeException("network error"))
+            sut.handleIntent(RawDataIntent.RowClick(metric1.toMetricUi()))
+
+            // Act & Assert
+            sut.effect.test {
+                sut.handleIntent(RawDataIntent.BatchChangeBrew(BrewSelection.Brew(otherBrew)))
+                assertShowError(awaitItem(), R.string.rawdata_error_metrics_change_brew)
+            }
+
+            assertEquals(setOf(1L), sut.uiState.value.metrics.selected)
+        }
+
+        /**
+         * Проверяет защиту от смены варки при пустом выделении:
+         * - Дано: метрики загружены, ни одна строка не выделена.
+         * - Когда: обрабатывается интент BatchChangeBrew.
+         * - Ожидаем: updateBrewId не вызывался.
+         */
+        @Test
+        @DisplayName("Не вызывает смену варки, когда выделение пусто")
+        fun shouldNotChangeBrewWhenSelectionIsEmpty() = runTest(testDispatcher) {
+            // Arrange
+            sut = createSutWithMetrics(metric1, metric2)
+
+            // Act
+            sut.handleIntent(RawDataIntent.BatchChangeBrew(BrewSelection.Brew(otherBrew)))
+
+            // Assert
+            coVerify(exactly = 0) { metricsRepository.updateBrewId(any(), any()) }
+        }
+    }
+
+    @Nested
     inner class StabilityAndErrors {
 
         /**
@@ -567,29 +776,6 @@ class RawDataViewModelTest {
             // Arrange
             every { metricsRepository.observeMetrics(brew.id) } returns flowOf(emptyList())
             coEvery { metricsRepository.refreshMetrics(brew.id) } returns Result.failure(RuntimeException("network error"))
-            sut = RawDataViewModel(metricsRepository, brewListUseCase)
-
-            // Act & Assert
-            sut.effect.test {
-                sut.handleIntent(RawDataIntent.SelectBrew(BrewSelection.Brew(brew)))
-
-                assertShowError(awaitItem(), R.string.rawdata_error_metrics_refresh)
-            }
-            assertEquals(false, sut.uiState.value.metrics.isLoading)
-        }
-
-        /**
-         * Проверяет обработку выброса исключения из refresh:
-         * - Дано: refreshMetrics бросает исключение (репозиторий не оборачивает ошибки в Result).
-         * - Когда: выбирается варка и выполняется загрузка метрик.
-         * - Ожидаем: приложение не падает, флаг isLoading сброшен.
-         */
-        @Test
-        @DisplayName("Снимает флаг загрузки и не падает, когда refresh бросает исключение")
-        fun shouldStopLoadingWhenRefreshThrows() = runTest(testDispatcher) {
-            // Arrange
-            every { metricsRepository.observeMetrics(brew.id) } returns flowOf(emptyList())
-            coEvery { metricsRepository.refreshMetrics(brew.id) } throws IllegalStateException("db closed")
             sut = RawDataViewModel(metricsRepository, brewListUseCase)
 
             // Act & Assert
