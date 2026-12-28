@@ -21,6 +21,13 @@ interface MetricsLocalDataSource {
      */
     suspend fun addMetrics(brewId: Long?, list: List<Metric>)
 
+    /**
+     * Удаляет метрики по списку идентификаторов.
+     *
+     * @param ids Идентификаторы удаляемых метрик.
+     */
+    suspend fun removeMetrics(ids: List<Long>)
+
     /** Наблюдает за количеством метрик по варкам. */
     fun observeCountsByBrew(): Flow<List<BrewMetricCount>>
 }

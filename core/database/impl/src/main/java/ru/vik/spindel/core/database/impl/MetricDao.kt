@@ -17,6 +17,9 @@ internal interface MetricDao {
     @Upsert
     suspend fun upsertAll(list: List<MetricDto>)
 
+    @Query("DELETE FROM metrics WHERE id IN (:ids)")
+    suspend fun deleteByIds(ids: List<Long>)
+
     @Query("""
         SELECT * FROM metrics
         WHERE brew_id IS :brewId

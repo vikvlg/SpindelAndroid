@@ -24,6 +24,10 @@ class MetricsLocalDataSourceImpl @Inject internal constructor(
         metricDao.upsertAll(dtoList)
     }
 
+    override suspend fun removeMetrics(ids: List<Long>) {
+        metricDao.deleteByIds(ids)
+    }
+
     override fun observeCountsByBrew(): Flow<List<BrewMetricCount>> {
         return metricDao.observeMetricCounts().map(List<BrewMetricCountTuple>::toBrewMetricCountDomain)
     }
