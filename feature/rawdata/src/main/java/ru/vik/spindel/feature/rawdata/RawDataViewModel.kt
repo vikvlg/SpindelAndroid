@@ -158,13 +158,31 @@ class RawDataViewModel @Inject constructor(
     private fun onBatchChangeBrew() {
     }
 
-    /** TODO Заглушка: удаление выделенных метрик. **/
+    /** Удаление выделенных метрик. **/
     private fun onBatchDelete() {
+        val ids = _uiState.value.metrics.selected.toList()
+        if (ids.isEmpty())
+            return
+
+        viewModelScope.launch {
+            // removeMetrics возвращает Result: при ошибке сообщаем пользователю.
+            if (metricsRepository.removeMetrics(ids).isFailure) {
+                _effect.emit(RawDataEffect.ShowError(UiText.StringResource(R.string.rawdata_error_metrics_delete)))
+                return@launch
+            }
+            // Список метрик обновится через observeMetrics; сбрасываем устаревшее выделение.
+            clearSelection()
+        }
+    }
+
+    /** Обработчик очистки выделения. **/
+    private fun onBatchClearSelection() {
+        clearSelection()
     }
 
     /** Очистка выделения. **/
-    private fun onBatchClearSelection() {
-        _uiState.update { state -> state.copy(metrics =  state.metrics.copy(selected = emptySet())) }
+    private fun clearSelection() {
+        _uiState.update { it.clearedSelection() }
     }
 
     /** Очистка списка метрик, когда варка не выбрана. **/
@@ -261,6 +279,11 @@ class RawDataViewModel @Inject constructor(
     /** Проверяет наличие метрики в [UI-состоянии][_uiState]. **/
     private fun isExistMetric(metricId: Long): Boolean = (metricIndexOf(metricId) >= 0)
 }
+
+/** Очищает выделение метрик. **/
+private fun RawDataState.clearedSelection(): RawDataState = copy(
+    metrics = metrics.copy(selected = emptySet())
+)
 
 /** Изменяет выделение строки таблицы. **/
 private fun RawDataState.toggledRowSelection(id: Long): RawDataState = copy(
