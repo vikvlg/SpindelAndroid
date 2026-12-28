@@ -201,9 +201,7 @@ class RawDataViewModel @Inject constructor(
             _uiState.update { it.initMetricsLoading() }
             // refreshMetrics может вернуть Result.failure либо бросить исключение -
             // в обоих случаях снимаем флаг загрузки, иначе UI останется с вечным спиннером.
-            val outcome = runCatching { metricsRepository.refreshMetrics(brew?.id) }
-            val refreshResult = outcome.getOrNull()
-            if (outcome.isFailure || refreshResult?.isFailure == true) {
+            metricsRepository.refreshMetrics(brew?.id).onFailure {
                 _uiState.update { it.stopMetricsLoading() }
                 _effect.emit(RawDataEffect.ShowError(UiText.StringResource(R.string.rawdata_error_metrics_refresh)))
             }

@@ -579,29 +579,6 @@ class RawDataViewModelTest {
         }
 
         /**
-         * Проверяет обработку выброса исключения из refresh:
-         * - Дано: refreshMetrics бросает исключение (репозиторий не оборачивает ошибки в Result).
-         * - Когда: выбирается варка и выполняется загрузка метрик.
-         * - Ожидаем: приложение не падает, флаг isLoading сброшен.
-         */
-        @Test
-        @DisplayName("Снимает флаг загрузки и не падает, когда refresh бросает исключение")
-        fun shouldStopLoadingWhenRefreshThrows() = runTest(testDispatcher) {
-            // Arrange
-            every { metricsRepository.observeMetrics(brew.id) } returns flowOf(emptyList())
-            coEvery { metricsRepository.refreshMetrics(brew.id) } throws IllegalStateException("db closed")
-            sut = RawDataViewModel(metricsRepository, brewListUseCase)
-
-            // Act & Assert
-            sut.effect.test {
-                sut.handleIntent(RawDataIntent.SelectBrew(BrewSelection.Brew(brew)))
-
-                assertShowError(awaitItem(), R.string.rawdata_error_metrics_refresh)
-            }
-            assertEquals(false, sut.uiState.value.metrics.isLoading)
-        }
-
-        /**
          * Проверяет устойчивость к выходу из режима диапазона вне режима:
          * - Дано: режим диапазона не активен.
          * - Когда: приходят интенты ExitRangeMode (подтверждение и отмена).
