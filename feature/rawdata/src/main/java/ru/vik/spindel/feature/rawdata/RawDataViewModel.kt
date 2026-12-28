@@ -47,6 +47,7 @@ class RawDataViewModel @Inject constructor(
             is RawDataIntent.RowLongClick -> onEnterRangeSelectionMode(intent.metric)
             is RawDataIntent.ExitRangeMode -> onExitRangeMode(intent.cancel)
             is RawDataIntent.BatchAction -> onBatchAction(intent.action)
+            is RawDataIntent.BatchChangeBrew -> onBatchChangeBrew(intent.selection)
         }
     }
 
@@ -148,14 +149,35 @@ class RawDataViewModel @Inject constructor(
     /** Обработка пакетного действия по выделенным метрикам. **/
     private fun onBatchAction(action: BatchActionType) {
         when (action) {
-            BatchActionType.ChangeBrew -> onBatchChangeBrew()
             BatchActionType.Delete -> onBatchDelete()
             BatchActionType.ClearSelection -> onBatchClearSelection()
         }
     }
 
-    /** TODO Заглушка: изменение варки для выделенных метрик. **/
-    private fun onBatchChangeBrew() {
+    /**
+     * Смена варки для выделенных метрик.
+     *
+     * @param selection Выбор варки: [BrewSelection.Brew] — привязать к варке,
+     * [BrewSelection.Unassigned] — отвязать от варки (null).
+     */
+    private fun onBatchChangeBrew(selection: BrewSelection) {
+        val ids = _uiState.value.metrics.selected.toList()
+        if (ids.isEmpty())
+            return
+        val brewId = when (selection) {
+            is BrewSelection.NotSelected -> return
+            is BrewSelection.Unassigned -> null
+            is BrewSelection.Brew -> selection.brew.id
+        }
+
+        viewModelScope.launch {
+            // updateBrewId возвращает Result: при ошибке сообщаем пользователю.
+            if (metricsRepository.updateBrewId(ids, brewId).isFailure) {
+                _effect.emit(RawDataEffect.ShowError(UiText.StringResource(R.string.rawdata_error_metrics_change_brew)))
+                return@launch
+            }
+            clearSelection()
+        }
     }
 
     /** Удаление выделенных метрик. **/

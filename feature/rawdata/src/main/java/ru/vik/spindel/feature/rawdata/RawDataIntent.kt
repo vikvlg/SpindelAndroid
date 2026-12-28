@@ -11,13 +11,12 @@ sealed interface RawDataIntent {
     data class ExitRangeMode(val cancel: Boolean) : RawDataIntent
     /** Пакетное действие по выделенным метрикам. **/
     data class BatchAction(val action: BatchActionType) : RawDataIntent
+    /** Подтверждённая смена варки для выделенных метрик. **/
+    data class BatchChangeBrew(val selection: BrewSelection) : RawDataIntent
 }
 
 /** Тип пакетного действия по выделенным метрикам. **/
 enum class BatchActionType {
-    /** Изменить варку для выделенных метрик. **/
-    ChangeBrew,
-
     /** Удалить выделенные метрики. **/
     Delete,
 

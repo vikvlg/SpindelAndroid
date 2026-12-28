@@ -629,23 +629,91 @@ class RawDataViewModelTest {
         }
 
         /**
-         * Проверяет устойчивость к пакетному действию изменения варки (заглушка):
-         * - Дано: метрики загружены, строка выделена.
-         * - Когда: обрабатывается интент BatchAction(ChangeBrew).
-         * - Ожидаем: состояние не изменилось, исключений нет.
+         * Проверяет смену варки выделенных метрик:
+         * - Дано: метрики загружены, две строки выделены, репозиторий успешен.
+         * - Когда: обрабатывается интент BatchChangeBrew с выбором варки.
+         * - Ожидаем: updateBrewId вызван с id выделенных строк и id варки, выделение очищено.
          */
         @Test
-        @DisplayName("Не изменяет состояние при пакетном действии ChangeBrew (заглушка)")
-        fun shouldNotChangeStateOnBatchChangeBrewStub() = runTest(testDispatcher) {
+        @DisplayName("Должен менять варку выделенных метрик при успехе")
+        fun shouldChangeBrewOfSelectedMetricsOnSuccess() = runTest(testDispatcher) {
             // Arrange
             sut = createSutWithMetrics(metric1, metric2)
+            coEvery { metricsRepository.updateBrewId(any(), any()) } returns Result.success(Unit)
+            sut.handleIntent(RawDataIntent.RowClick(metric1.toMetricUi()))
+            sut.handleIntent(RawDataIntent.RowClick(metric2.toMetricUi()))
+
+            // Act & Assert
+            sut.effect.test {
+                sut.handleIntent(RawDataIntent.BatchChangeBrew(BrewSelection.Brew(otherBrew)))
+                expectNoEvents()
+            }
+
+            coVerify(exactly = 1) { metricsRepository.updateBrewId(listOf(1L, 2L), otherBrew.id) }
+            assertEquals(emptySet<Long>(), sut.uiState.value.metrics.selected)
+        }
+
+        /**
+         * Проверяет смену варки с отвязкой метрик от варки:
+         * - Дано: метрики загружены, одна строка выделена, репозиторий успешен.
+         * - Когда: обрабатывается интент BatchChangeBrew с выбором Unassigned.
+         * - Ожидаем: updateBrewId вызван с brewId = null.
+         */
+        @Test
+        @DisplayName("Отвязывает метрики от варки при выборе Unassigned")
+        fun shouldUnassignBrewWhenSelectionIsUnassigned() = runTest(testDispatcher) {
+            // Arrange
+            sut = createSutWithMetrics(metric1, metric2)
+            coEvery { metricsRepository.updateBrewId(any(), any()) } returns Result.success(Unit)
             sut.handleIntent(RawDataIntent.RowClick(metric1.toMetricUi()))
 
             // Act
-            sut.handleIntent(RawDataIntent.BatchAction(BatchActionType.ChangeBrew))
+            sut.handleIntent(RawDataIntent.BatchChangeBrew(BrewSelection.Unassigned))
 
             // Assert
+            coVerify(exactly = 1) { metricsRepository.updateBrewId(listOf(1L), null) }
+        }
+
+        /**
+         * Проверяет обработку ошибки смены варки:
+         * - Дано: репозиторий вернул Result.failure на updateBrewId.
+         * - Когда: обрабатывается интент BatchChangeBrew.
+         * - Ожидаем: показан эффект ошибки смены варки, выделение сохранено.
+         */
+        @Test
+        @DisplayName("Показывает ошибку и сохраняет выделение, когда смена варки вернула failure")
+        fun shouldShowErrorAndKeepSelectionWhenChangeBrewReturnsFailure() = runTest(testDispatcher) {
+            // Arrange
+            sut = createSutWithMetrics(metric1, metric2)
+            coEvery { metricsRepository.updateBrewId(any(), any()) } returns Result.failure(RuntimeException("network error"))
+            sut.handleIntent(RawDataIntent.RowClick(metric1.toMetricUi()))
+
+            // Act & Assert
+            sut.effect.test {
+                sut.handleIntent(RawDataIntent.BatchChangeBrew(BrewSelection.Brew(otherBrew)))
+                assertShowError(awaitItem(), R.string.rawdata_error_metrics_change_brew)
+            }
+
             assertEquals(setOf(1L), sut.uiState.value.metrics.selected)
+        }
+
+        /**
+         * Проверяет защиту от смены варки при пустом выделении:
+         * - Дано: метрики загружены, ни одна строка не выделена.
+         * - Когда: обрабатывается интент BatchChangeBrew.
+         * - Ожидаем: updateBrewId не вызывался.
+         */
+        @Test
+        @DisplayName("Не вызывает смену варки, когда выделение пусто")
+        fun shouldNotChangeBrewWhenSelectionIsEmpty() = runTest(testDispatcher) {
+            // Arrange
+            sut = createSutWithMetrics(metric1, metric2)
+
+            // Act
+            sut.handleIntent(RawDataIntent.BatchChangeBrew(BrewSelection.Brew(otherBrew)))
+
+            // Assert
+            coVerify(exactly = 0) { metricsRepository.updateBrewId(any(), any()) }
         }
     }
 

@@ -109,6 +109,7 @@ fun RawDataScreen(
     val columns = rememberMetricsColumns()
     var showBrewPicker by rememberSaveable { mutableStateOf(false) }
     var showBatchActionMenu by rememberSaveable { mutableStateOf(false) }
+    var showBatchBrewPicker by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -175,7 +176,23 @@ fun RawDataScreen(
     if (showBatchActionMenu) {
         BatchActionSheet(
             onAction = { action -> onIntent(RawDataIntent.BatchAction(action)) },
+            onChangeBrew = { showBatchBrewPicker = true },
             onDismiss = { showBatchActionMenu = false },
+        )
+    }
+
+    if (showBatchBrewPicker) {
+        // Смена варки выделенных метрик: пикер переиспользуется с текущим выбором,
+        // чтобы текущая варка была подсвечена галочкой.
+        BrewPickerSheet(
+            brews = state.brewPicker.brews,
+            selection = state.brewPicker.selection,
+            unassignedCount = state.brewPicker.unassignedCount,
+            onSelect = {
+                onIntent(RawDataIntent.BatchChangeBrew(it))
+                showBatchBrewPicker = false
+            },
+            onDismiss = { showBatchBrewPicker = false },
         )
     }
 }

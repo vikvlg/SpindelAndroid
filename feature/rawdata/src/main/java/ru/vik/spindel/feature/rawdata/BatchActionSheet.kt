@@ -34,13 +34,14 @@ import kotlinx.coroutines.launch
 @Composable
 fun BatchActionSheet(
     onAction: (BatchActionType) -> Unit,
+    onChangeBrew: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
     val scope = rememberCoroutineScope()
 
-    val select: (BatchActionType) -> Unit = { action ->
-        onAction(action)
+    val select: (() -> Unit) -> Unit = { action ->
+        action()
         scope.launch { sheetState.hide() }.invokeOnCompletion {
             if (!sheetState.isVisible) onDismiss()
         }
@@ -56,17 +57,17 @@ fun BatchActionSheet(
         BatchActionItem(
             icon = Icons.Filled.Edit,
             text = stringResource(R.string.rawdata_batch_action_change_brew),
-            onClick = { select(BatchActionType.ChangeBrew) },
+            onClick = { select(onChangeBrew) },
         )
         BatchActionItem(
             icon = Icons.Filled.Delete,
             text = stringResource(R.string.rawdata_batch_action_delete),
-            onClick = { select(BatchActionType.Delete) },
+            onClick = { select { onAction(BatchActionType.Delete) } },
         )
         BatchActionItem(
             icon = Icons.Filled.Clear,
             text = stringResource(R.string.rawdata_batch_action_clear_selection),
-            onClick = { select(BatchActionType.ClearSelection) },
+            onClick = { select { onAction(BatchActionType.ClearSelection) } },
         )
     }
 }
