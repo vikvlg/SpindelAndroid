@@ -21,6 +21,20 @@ class MetricsRepositoryImpl @Inject constructor(
         saveMetrics(brewId, metrics)
     }
 
+    override suspend fun removeMetrics(ids: List<Long>): Result<Unit> = suspendRunCatching {
+        suspendRunCatching {
+            metricsLocalDs.removeMetrics(ids)
+        }.onFailure { e -> throw MetricsException.Storage(e) }
+        metricsRemoteDs.removeMetrics(ids).getOrElse { throw MetricsException.Network(it) }
+    }
+
+    override suspend fun updateBrewId(ids: List<Long>, brewId: Long?): Result<Unit> = suspendRunCatching {
+        suspendRunCatching {
+            metricsLocalDs.updateBrewId(ids, brewId)
+        }.onFailure { e -> throw MetricsException.Storage(e) }
+        metricsRemoteDs.updateBrewId(ids, brewId).getOrElse { throw MetricsException.Network(it) }
+    }
+
     override fun observeCountsByBrew(): Flow<List<BrewMetricCount>> = metricsLocalDs.observeCountsByBrew()
 
     private suspend fun saveMetrics(brewId: Long?, metrics: List<Metric>) = suspendRunCatching {
