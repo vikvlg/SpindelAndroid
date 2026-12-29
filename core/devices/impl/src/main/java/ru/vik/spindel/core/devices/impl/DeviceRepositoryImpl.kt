@@ -23,7 +23,7 @@ class DeviceRepositoryImpl @Inject constructor(
     override suspend fun createDevice(name: String, brewId: Long?): Result<Device> = suspendRunCatching {
         val device = devicesRemoteDs.createDevice(name, brewId)
             .getOrElse { throw DeviceException.Network(it) }
-        saveDevice(device)
+        addDevice(device)
         device
     }
 
@@ -45,8 +45,14 @@ class DeviceRepositoryImpl @Inject constructor(
         saveDevices(devices)
     }
 
-    private suspend fun saveDevice(device: Device) = suspendRunCatching {
+    private suspend fun addDevice(device: Device) = suspendRunCatching {
         devicesLocalDs.addDevice(device)
+    }.onFailure { e ->
+        throw DeviceException.Storage(e)
+    }
+
+    private suspend fun saveDevice(device: Device) = suspendRunCatching {
+        devicesLocalDs.updateDevice(device)
     }.onFailure { e ->
         throw DeviceException.Storage(e)
     }
