@@ -17,11 +17,11 @@ import kotlinx.coroutines.launch
 import ru.vik.spindel.core.brews.api.BrewRepository
 import ru.vik.spindel.core.designsystem.UiText
 import ru.vik.spindel.core.devices.api.Device
-import ru.vik.spindel.core.devices.api.DeviceException
 import ru.vik.spindel.core.designsystem.component.picker.PickerSelection
 import ru.vik.spindel.core.devices.api.DeviceRepository
 import ru.vik.spindel.feature.devices.DevicesRoutes
 import ru.vik.spindel.feature.devices.R
+import ru.vik.spindel.feature.devices.toUiText
 import ru.vik.spindel.feature.devices.toBrewUi
 import ru.vik.spindel.feature.devices.toDeviceUi
 
@@ -155,10 +155,5 @@ class DeviceEditViewModel @Inject constructor(
     }
 }
 
-/** Преобразует исключение репозитория в текст для пользователя. **/
-private fun Throwable.toUiText(): UiText = when (this) {
-    is DeviceException.Network -> UiText.StringResource(R.string.devices_error_network)
-    is DeviceException.Storage -> UiText.StringResource(R.string.devices_error_storage)
-    else -> message?.let { UiText.DynamicString(it) }
-        ?: UiText.StringResource(R.string.devices_edit_save_failure)
-}
+/** Преобразует ошибку экрана редактирования в текст для пользователя. **/
+private fun Throwable.toUiText(): UiText = toUiText(R.string.devices_edit_save_failure)

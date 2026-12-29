@@ -43,7 +43,7 @@ fun NavGraphBuilder.devicesGraph(navController: NavController) {
     }
 }
 
-fun NavController.navigateSafe(route: Any) {
+inline fun <reified T : Any> NavController.navigateSafe(route: T) {
     // Проверяем, что текущий экран полностью активен (RESUMED)
     // Если статус STARTED или другой — значит, мы уже куда-то переходим
     if (currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED) {

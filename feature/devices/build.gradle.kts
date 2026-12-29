@@ -32,7 +32,6 @@ dependencies {
     implementation(project(":core:devices:api"))
 
     implementation(platform(libs.androidx.compose.bom))
-    implementation(libs.androidx.appcompat)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.compose.foundation.layout)
     implementation(libs.androidx.compose.runtime)
@@ -43,7 +42,6 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.tooling.preview)
-    implementation(libs.material)
     implementation(libs.jakarta.inject)
     implementation(libs.hilt.navigation.compose)
     implementation(libs.hilt.android)
