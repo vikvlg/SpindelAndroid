@@ -26,26 +26,46 @@ class DevicesLocalDataSourceFake @Inject constructor() : DevicesLocalDataSource 
                 simulateDbDelay()
             }
 
+    override suspend fun getDevice(deviceId: Long): Device? =
+        devicesState.value.find { it.id == deviceId }
+
     override suspend fun addDevice(device: Device) {
         mutex.withLock {
-            if (devicesState.value.none { it.name == device.name })
-                devicesState.update { it + device.copy(id = ++deviceKey) }
+            upsertById(device)
         }
     }
 
     override suspend fun addDevices(list: List<Device>) {
         mutex.withLock {
-            val currentList = devicesState.value
-            val updatedList = list
-                // Простенький фильтр дублей по имени
-                .filter { device ->
-                    currentList.none { it.name == device.name }
-                }.map { device ->
-                    device.copy(id = ++deviceKey)
-                }
+            list.forEach(::upsertById)
+        }
+    }
 
+    private fun upsertById(device: Device) {
+        devicesState.update { currentList ->
+            val index = currentList.indexOfFirst { it.id == device.id }
+            if (index >= 0) {
+                currentList.toMutableList().also { it[index] = device }
+            } else {
+                currentList + device
+            }
+        }
+    }
+
+    override suspend fun updateDevice(device: Device) {
+        mutex.withLock {
             devicesState.update { currentList ->
-                currentList + updatedList
+                currentList.map {
+                    if (it.id == device.id) device else it
+                }
+            }
+        }
+    }
+
+    override suspend fun deleteDevice(deviceId: Long) {
+        mutex.withLock {
+            devicesState.update { currentList ->
+                currentList.filterNot { it.id == deviceId }
             }
         }
     }

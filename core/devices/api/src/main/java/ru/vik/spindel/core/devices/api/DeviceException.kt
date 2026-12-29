@@ -14,4 +14,8 @@ sealed class DeviceException(message: String, cause: Throwable? = null) : Except
     /** Ошибка обращения к локальному хранилищу. */
     class Storage(cause: Throwable?) :
         DeviceException("Failed to save devices to local storage", cause)
+
+    /** Устройство не найдено в локальном хранилище. */
+    class NotFound(deviceId: Long) :
+        DeviceException("Device with id=$deviceId not found in local storage")
 }

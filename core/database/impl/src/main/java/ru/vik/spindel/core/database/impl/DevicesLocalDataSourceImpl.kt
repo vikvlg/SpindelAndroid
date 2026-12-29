@@ -14,6 +14,10 @@ class DevicesLocalDataSourceImpl @Inject internal constructor(
         return deviceDao.observeAll().map(List<DeviceDto>::toDeviceDomain)
     }
 
+    override suspend fun getDevice(deviceId: Long): Device? {
+        return deviceDao.findById(deviceId)?.toDeviceDomain()
+    }
+
     override suspend fun addDevice(device: Device) {
         deviceDao.insert(device.toDeviceDto())
     }
@@ -21,5 +25,13 @@ class DevicesLocalDataSourceImpl @Inject internal constructor(
     override suspend fun addDevices(list: List<Device>) {
         val dtoList = list.map { it.toDeviceDto() }
         deviceDao.upsertAll(dtoList)
+    }
+
+    override suspend fun updateDevice(device: Device) {
+        deviceDao.update(device.toDeviceDto())
+    }
+
+    override suspend fun deleteDevice(deviceId: Long) {
+        deviceDao.deleteById(deviceId)
     }
 }
