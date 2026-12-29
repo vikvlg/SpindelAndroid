@@ -15,9 +15,40 @@ class DeviceRepositoryImpl @Inject constructor(
 ) : DeviceRepository {
     override fun observeDevices(): Flow<List<Device>> = devicesLocalDs.observeDevices()
 
+    override suspend fun getDevice(deviceId: Long): Result<Device> = suspendRunCatching {
+        devicesLocalDs.getDevice(deviceId)
+            ?: throw DeviceException.NotFound(deviceId)
+    }
+
+    override suspend fun createDevice(name: String, brewId: Long?): Result<Device> = suspendRunCatching {
+        val device = devicesRemoteDs.createDevice(name, brewId)
+            .getOrElse { throw DeviceException.Network(it) }
+        saveDevice(device)
+        device
+    }
+
+    override suspend fun updateDevice(device: Device): Result<Device> = suspendRunCatching {
+        val updatedDevice = devicesRemoteDs.updateDevice(device)
+            .getOrElse { throw DeviceException.Network(it) }
+        saveDevice(updatedDevice)
+        updatedDevice
+    }
+
+    override suspend fun deleteDevice(deviceId: Long): Result<Unit> = suspendRunCatching {
+        devicesRemoteDs.deleteDevice(deviceId)
+            .getOrElse { throw DeviceException.Network(it) }
+        devicesLocalDs.deleteDevice(deviceId)
+    }
+
     override suspend fun refreshDevices(): Result<Unit> = suspendRunCatching {
         val devices = devicesRemoteDs.getDeviceList().getOrElse { throw DeviceException.Network(it) }
         saveDevices(devices)
+    }
+
+    private suspend fun saveDevice(device: Device) = suspendRunCatching {
+        devicesLocalDs.addDevice(device)
+    }.onFailure { e ->
+        throw DeviceException.Storage(e)
     }
 
     private suspend fun saveDevices(devices: List<Device>) = suspendRunCatching {
