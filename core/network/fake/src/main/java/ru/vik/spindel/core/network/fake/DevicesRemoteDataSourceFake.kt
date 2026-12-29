@@ -41,8 +41,8 @@ class DevicesRemoteDataSourceFake @Inject constructor() : DevicesRemoteDataSourc
         simulateNetDelay()
         mutex.withLock {
             val index = deviceList.indexOfFirst { it.id == device.id }
-            check(index >= 0) { "Устройство с id=${device.id} не найдено" }
-            deviceList[index] = device
+            if (index >= 0)
+                deviceList[index] = device
             device
         }
     }
@@ -50,8 +50,8 @@ class DevicesRemoteDataSourceFake @Inject constructor() : DevicesRemoteDataSourc
     override suspend fun deleteDevice(deviceId: Long): Result<Unit> = suspendRunCatching {
         simulateNetDelay()
         mutex.withLock {
-            val removed = deviceList.removeIf { it.id == deviceId }
-            check(removed) { "Устройство с id=$deviceId не найдено" }
+            // Не проверяем результат работы, т.к. у фейкового источника нет полных данных.
+            deviceList.removeIf { it.id == deviceId }
         }
     }
 }
