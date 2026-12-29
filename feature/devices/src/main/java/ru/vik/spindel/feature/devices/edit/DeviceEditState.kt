@@ -1,5 +1,7 @@
 package ru.vik.spindel.feature.devices.edit
 
+import ru.vik.spindel.feature.devices.brew.BrewSelection
+import ru.vik.spindel.feature.devices.brew.BrewUi
 import ru.vik.spindel.feature.devices.model.DeviceUi
 
 /** Единое UI-состояние экрана редактирования устройства. **/
@@ -12,4 +14,8 @@ data class DeviceEditState(
     val device: DeviceUi? = null,
     /** Черновик имени устройства. **/
     val nameDraft: String = "",
+    /** Список варок, доступных для выбора. **/
+    val brews: List<BrewUi> = emptyList(),
+    /** Текущий выбор варки устройства. **/
+    val brewSelection: BrewSelection = BrewSelection.Unassigned,
 )

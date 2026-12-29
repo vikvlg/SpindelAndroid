@@ -22,6 +22,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -35,6 +38,9 @@ import ru.vik.spindel.core.designsystem.PreviewContainer
 import ru.vik.spindel.core.designsystem.ScreenPreviews
 import ru.vik.spindel.feature.devices.DevicePreviewData
 import ru.vik.spindel.feature.devices.R
+import ru.vik.spindel.feature.devices.brew.BrewPickerSheet
+import ru.vik.spindel.feature.devices.brew.BrewSelection
+import ru.vik.spindel.feature.devices.brew.BrewSelectorTitle
 
 @Composable
 fun DeviceEditRoute(
@@ -72,6 +78,8 @@ fun DeviceEditScreen(
     onIntent: (DeviceEditIntent) -> Unit,
     onBackClick: () -> Unit,
 ) {
+    var showBrewPicker by rememberSaveable { mutableStateOf(false) }
+
     Box(modifier = Modifier.fillMaxSize()) {
         if (state.isLoading) {
             CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
@@ -103,7 +111,7 @@ fun DeviceEditScreen(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    // Имя устройства — редактируемое поле (brewId пока не изменяем)
+                    // Имя устройства — редактируемое поле
                     OutlinedTextField(
                         value = state.nameDraft,
                         onValueChange = { onIntent(DeviceEditIntent.NameChanged(it)) },
@@ -114,25 +122,34 @@ fun DeviceEditScreen(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
+                    // Выбор варки устройства
+                    Text(
+                        text = stringResource(R.string.devices_edit_brew_label),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    BrewSelectorTitle(
+                        title = state.brewSelection.toTitle(state),
+                        subtitle = state.brewSelection.toSubtitle(state),
+                        isPlaceholder = state.brewSelection is BrewSelection.Unassigned,
+                        expanded = showBrewPicker,
+                        onClick = { showBrewPicker = true },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
                     // Параметры устройства
                     KeyValueRow(
                         key = stringResource(R.string.devices_edit_id),
                         value = device.id.toString()
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    KeyValueRow(
-                        key = stringResource(R.string.devices_edit_brew_id),
-                        value = device.brewId?.toString()
-                            ?: stringResource(R.string.devices_edit_brew_id_empty)
                     )
 
                     Spacer(modifier = Modifier.height(24.dp))
 
                     Button(
                         onClick = { onIntent(DeviceEditIntent.SaveDevice) },
-                        enabled = !state.isSaving &&
-                            state.nameDraft.isNotBlank() &&
-                            state.nameDraft.trim() != device.name,
+                        enabled = !state.isSaving && state.hasChanges(),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
@@ -146,6 +163,44 @@ fun DeviceEditScreen(
             }
         }
     }
+
+    if (showBrewPicker) {
+        // Пикер переиспользуется с текущим выбором,
+        // чтобы выбранная варка была подсвечена галочкой.
+        BrewPickerSheet(
+            brews = state.brews,
+            selection = state.brewSelection,
+            onSelect = { selection -> onIntent(DeviceEditIntent.BrewSelected(selection)) },
+            onDismiss = { showBrewPicker = false },
+        )
+    }
+}
+
+/** Заголовок поля выбора варки. */
+@Composable
+private fun BrewSelection.toTitle(state: DeviceEditState): String {
+    return when (this) {
+        is BrewSelection.Unassigned ->
+            stringResource(R.string.devices_brew_unassigned)
+        is BrewSelection.Brew ->
+            name.ifBlank { stringResource(R.string.devices_edit_brew_id_empty) }
+    }
+}
+
+/** Подзаголовок поля выбора варки — дата выбранной варки. */
+@Composable
+private fun BrewSelection.toSubtitle(state: DeviceEditState): String? {
+    if (this !is BrewSelection.Brew) return null
+    val brew = state.brews.firstOrNull { it.id == brewId }
+    return brew?.dateText
+}
+
+/** Есть ли несохранённые изменения на экране. **/
+private fun DeviceEditState.hasChanges(): Boolean {
+    val device = device ?: return false
+    val isNameChanged = nameDraft.isNotBlank() && nameDraft.trim() != device.name
+    val isBrewChanged = brewSelection.brewId != device.brewId
+    return isNameChanged || isBrewChanged
 }
 
 /** Строка "ключ — значение". */
@@ -189,11 +244,15 @@ private fun DeviceEditLoadingPreview() {
 @ScreenPreviews
 @Composable
 private fun DeviceEditContentPreview() {
+    val device = DevicePreviewData.deviceList.first()
+    val brew = DevicePreviewData.brewList.first()
     PreviewContainer {
         DeviceEditScreen(
             state = DeviceEditState(
-                device = DevicePreviewData.deviceList.first(),
-                nameDraft = DevicePreviewData.deviceList.first().name
+                device = device,
+                nameDraft = device.name,
+                brews = DevicePreviewData.brewList,
+                brewSelection = BrewSelection.Brew(brew.id, brew.name)
             ),
             onIntent = {},
             onBackClick = {}
@@ -212,4 +271,3 @@ private fun DeviceEditNotFoundPreview() {
         )
     }
 }
-
