@@ -18,7 +18,7 @@ import ru.vik.spindel.core.navigation.BottomTab
 import ru.vik.spindel.core.navigation.SharedRoutes
 import ru.vik.spindel.core.navigation.isPartOf
 import ru.vik.spindel.feature.brewing.brewingGraph
-import ru.vik.spindel.feature.devices.DeviceListScreen
+import ru.vik.spindel.feature.devices.devicesGraph
 import ru.vik.spindel.feature.rawdata.RawDataRoute
 
 @Composable
@@ -77,11 +77,7 @@ fun SpindelApp(
             modifier = Modifier.padding(innerPadding)
         ) {
             brewingGraph(navController)
-            composable<SharedRoutes.DeviceRoot> {
-                DeviceListScreen( onSubItemClick = {
-                    // TODO.
-                })
-            }
+            devicesGraph(navController)
             composable<SharedRoutes.RawDataRoot> {
                 RawDataRoute()
             }

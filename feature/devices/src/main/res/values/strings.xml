@@ -1,4 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="devices_list_load_failure">Ошибка получения данных</string>
     <string name="devices_list_empty">Список устройств пуст</string>
+    <string name="devices_list_add">Добавить устройство</string>
+    <string name="devices_list_menu_delete">Удалить</string>
+
+    <string name="devices_add_dialog_title">Новое устройство</string>
+    <string name="devices_add_dialog_label">Название устройства</string>
+    <string name="devices_add_dialog_confirm">Добавить</string>
+    <string name="devices_add_dialog_cancel">Отмена</string>
+
+    <string name="devices_delete_dialog_title">Удалить устройство?</string>
+    <string name="devices_delete_dialog_message">Устройство \"%1$s\" будет удалено.</string>
+    <string name="devices_delete_dialog_confirm">Удалить</string>
+    <string name="devices_delete_dialog_cancel">Отмена</string>
+
+    <string name="devices_error_network">Ошибка при работе с сервером</string>
+    <string name="devices_error_storage">Ошибка сохранения локальных данных</string>
+
+    <string name="devices_edit_title">Редактирование устройства</string>
+    <string name="devices_edit_back">Назад</string>
+    <string name="devices_edit_name_label">Название устройства</string>
+    <string name="devices_edit_id">ID устройства</string>
+    <string name="devices_edit_saving">Сохранение…</string>
+    <string name="devices_edit_brew_id">Привязанная варка (ID)</string>
+    <string name="devices_edit_brew_id_empty">—</string>
+    <string name="devices_edit_save">Сохранить</string>
+    <string name="devices_edit_not_found">Устройство не найдено</string>
+    <string name="devices_edit_save_failure">Ошибка сохранения данных</string>
 </resources>
