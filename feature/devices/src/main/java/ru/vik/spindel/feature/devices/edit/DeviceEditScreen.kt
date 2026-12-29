@@ -36,11 +36,17 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ru.vik.spindel.core.designsystem.PreviewContainer
 import ru.vik.spindel.core.designsystem.ScreenPreviews
+import ru.vik.spindel.core.designsystem.component.picker.PickerField
+import ru.vik.spindel.core.designsystem.component.picker.PickerItem
+import ru.vik.spindel.core.designsystem.component.picker.PickerSection
+import ru.vik.spindel.core.designsystem.component.picker.PickerSelection
+import ru.vik.spindel.core.designsystem.component.picker.PickerSheet
 import ru.vik.spindel.feature.devices.DevicePreviewData
 import ru.vik.spindel.feature.devices.R
-import ru.vik.spindel.feature.devices.brew.BrewPickerSheet
-import ru.vik.spindel.feature.devices.brew.BrewSelection
-import ru.vik.spindel.feature.devices.brew.BrewSelectorTitle
+import ru.vik.spindel.feature.devices.brew.BrewUi
+
+/** Количество свежих варок в секции «Недавние». */
+private const val RECENT_BREWS_COUNT = 3
 
 @Composable
 fun DeviceEditRoute(
@@ -128,10 +134,9 @@ fun DeviceEditScreen(
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary
                     )
-                    BrewSelectorTitle(
-                        title = state.brewSelection.toTitle(state),
-                        subtitle = state.brewSelection.toSubtitle(state),
-                        isPlaceholder = state.brewSelection is BrewSelection.Unassigned,
+                    PickerField(
+                        title = state.brewSelection.toBrewTitle(state.brews),
+                        subtitle = state.brewSelection.toBrewSubtitle(state.brews),
                         expanded = showBrewPicker,
                         onClick = { showBrewPicker = true },
                         modifier = Modifier.fillMaxWidth()
@@ -167,10 +172,32 @@ fun DeviceEditScreen(
     if (showBrewPicker) {
         // Пикер переиспользуется с текущим выбором,
         // чтобы выбранная варка была подсвечена галочкой.
-        BrewPickerSheet(
-            brews = state.brews,
+        val recent = state.brews.take(RECENT_BREWS_COUNT)
+        val (active, finished) = state.brews.drop(RECENT_BREWS_COUNT).partition { it.isActive }
+        PickerSheet(
+            title = stringResource(R.string.devices_brew_picker_title),
+            sections = listOfNotNull(
+                if (recent.isNotEmpty())
+                    PickerSection(stringResource(R.string.devices_brew_section_recent), recent)
+                else null,
+                if (active.isNotEmpty())
+                    PickerSection(stringResource(R.string.devices_brew_section_active), active)
+                else null,
+                if (finished.isNotEmpty())
+                    PickerSection(stringResource(R.string.devices_brew_section_finished), finished)
+                else null,
+            ),
             selection = state.brewSelection,
-            onSelect = { selection -> onIntent(DeviceEditIntent.BrewSelected(selection)) },
+            idOf = { it.id },
+            itemTitle = { it.name },
+            itemSubtitle = { it.dateText },
+            onItemSelected = { brew ->
+                onIntent(DeviceEditIntent.BrewSelected(PickerSelection.Item(brew.id)))
+            },
+            extraItem = PickerItem(headline = stringResource(R.string.devices_brew_unassigned)),
+            onExtraItemClick = {
+                onIntent(DeviceEditIntent.BrewSelected(PickerSelection.Unassigned))
+            },
             onDismiss = { showBrewPicker = false },
         )
     }
@@ -178,20 +205,23 @@ fun DeviceEditScreen(
 
 /** Заголовок поля выбора варки. */
 @Composable
-private fun BrewSelection.toTitle(state: DeviceEditState): String {
+private fun PickerSelection.toBrewTitle(brews: List<BrewUi>): String {
     return when (this) {
-        is BrewSelection.Unassigned ->
+        is PickerSelection.Unassigned ->
             stringResource(R.string.devices_brew_unassigned)
-        is BrewSelection.Brew ->
-            name.ifBlank { stringResource(R.string.devices_edit_brew_id_empty) }
+        is PickerSelection.Item ->
+            brews.firstOrNull { it.id == id }?.name
+                ?: stringResource(R.string.devices_edit_brew_id_empty)
+        is PickerSelection.None ->
+            stringResource(R.string.devices_edit_brew_id_empty)
     }
 }
 
 /** Подзаголовок поля выбора варки — дата выбранной варки. */
 @Composable
-private fun BrewSelection.toSubtitle(state: DeviceEditState): String? {
-    if (this !is BrewSelection.Brew) return null
-    val brew = state.brews.firstOrNull { it.id == brewId }
+private fun PickerSelection.toBrewSubtitle(brews: List<BrewUi>): String? {
+    if (this !is PickerSelection.Item) return null
+    val brew = brews.firstOrNull { it.id == id }
     return brew?.dateText
 }
 
@@ -199,7 +229,8 @@ private fun BrewSelection.toSubtitle(state: DeviceEditState): String? {
 private fun DeviceEditState.hasChanges(): Boolean {
     val device = device ?: return false
     val isNameChanged = nameDraft.isNotBlank() && nameDraft.trim() != device.name
-    val isBrewChanged = brewSelection.brewId != device.brewId
+    val selectedBrewId = (brewSelection as? PickerSelection.Item)?.id
+    val isBrewChanged = selectedBrewId != device.brewId
     return isNameChanged || isBrewChanged
 }
 
@@ -252,7 +283,7 @@ private fun DeviceEditContentPreview() {
                 device = device,
                 nameDraft = device.name,
                 brews = DevicePreviewData.brewList,
-                brewSelection = BrewSelection.Brew(brew.id, brew.name)
+                brewSelection = PickerSelection.Item(brew.id)
             ),
             onIntent = {},
             onBackClick = {}

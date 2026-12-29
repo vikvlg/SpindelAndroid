@@ -1,6 +1,6 @@
 package ru.vik.spindel.feature.devices.edit
 
-import ru.vik.spindel.feature.devices.brew.BrewSelection
+import ru.vik.spindel.core.designsystem.component.picker.PickerSelection
 import ru.vik.spindel.feature.devices.brew.BrewUi
 import ru.vik.spindel.feature.devices.model.DeviceUi
 
@@ -17,5 +17,5 @@ data class DeviceEditState(
     /** Список варок, доступных для выбора. **/
     val brews: List<BrewUi> = emptyList(),
     /** Текущий выбор варки устройства. **/
-    val brewSelection: BrewSelection = BrewSelection.Unassigned,
+    val brewSelection: PickerSelection = PickerSelection.Unassigned,
 )

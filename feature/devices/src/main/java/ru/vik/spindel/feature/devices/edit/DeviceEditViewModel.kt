@@ -18,10 +18,10 @@ import ru.vik.spindel.core.brews.api.BrewRepository
 import ru.vik.spindel.core.designsystem.UiText
 import ru.vik.spindel.core.devices.api.Device
 import ru.vik.spindel.core.devices.api.DeviceException
+import ru.vik.spindel.core.designsystem.component.picker.PickerSelection
 import ru.vik.spindel.core.devices.api.DeviceRepository
 import ru.vik.spindel.feature.devices.DevicesRoutes
 import ru.vik.spindel.feature.devices.R
-import ru.vik.spindel.feature.devices.brew.BrewSelection
 import ru.vik.spindel.feature.devices.toBrewUi
 import ru.vik.spindel.feature.devices.toDeviceUi
 
@@ -92,8 +92,12 @@ class DeviceEditViewModel @Inject constructor(
     }
 
     /** Обрабатывает выбор варки устройства. **/
-    private fun onBrewSelected(selection: BrewSelection) {
-        selectedBrewId = selection.brewId
+    private fun onBrewSelected(selection: PickerSelection) {
+        selectedBrewId = when (selection) {
+            is PickerSelection.Unassigned -> null
+            is PickerSelection.Item -> selection.id
+            is PickerSelection.None -> selectedBrewId
+        }
         refreshBrewSelection()
     }
 
@@ -143,18 +147,10 @@ class DeviceEditViewModel @Inject constructor(
         }
     }
 
-    /** Пересчитывает выбор варки по текущему [selectedBrewId] и списку варок. **/
+    /** Пересчитывает выбор варки по текущему [selectedBrewId]. **/
     private fun refreshBrewSelection() {
         val id = selectedBrewId
-        val selection = when {
-            id == null -> BrewSelection.Unassigned
-            else -> {
-                val brew = _uiState.value.brews.firstOrNull { it.id == id }
-                if (brew != null) BrewSelection.Brew(brew.id, brew.name)
-                // Варка ещё не загружена — оставляем выбор с известным id
-                else BrewSelection.Brew(id, "")
-            }
-        }
+        val selection = if (id == null) PickerSelection.Unassigned else PickerSelection.Item(id)
         _uiState.update { it.copy(brewSelection = selection) }
     }
 }

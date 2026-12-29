@@ -29,14 +29,9 @@
     <string name="devices_edit_not_found">Устройство не найдено</string>
     <string name="devices_edit_save_failure">Ошибка сохранения данных</string>
 
-    <string name="devices_brew_selector_action">Выбрать варку</string>
     <string name="devices_brew_picker_title">Выбор варки</string>
-    <string name="devices_brew_picker_search">Поиск варки</string>
-    <string name="devices_brew_clear">Очистить</string>
     <string name="devices_brew_unassigned">Без привязки</string>
     <string name="devices_brew_section_recent">Недавние</string>
     <string name="devices_brew_section_active">Активные</string>
     <string name="devices_brew_section_finished">Завершённые</string>
-    <string name="devices_brew_section_search_results">Результаты поиска</string>
-    <string name="devices_brew_picker_nothing_found">Ничего не найдено</string>
 </resources>
